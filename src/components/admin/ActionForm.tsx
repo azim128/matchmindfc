@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef } from "react";
 
 type R = { ok: boolean; error?: string | null; message?: string } | null;
 
@@ -22,7 +22,16 @@ export function ActionForm({
     if (state?.ok && resetOnSuccess) ref.current?.reset();
   }, [state, resetOnSuccess]);
   return (
-    <form ref={ref} action={act} className={className}>
+    <form
+      ref={ref}
+      // Submitting through onSubmit keeps what the admin typed when the save fails (an action form resets itself).
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => act(fd));
+      }}
+      className={className}
+    >
       {children}
       {state?.error && <p className="text-sm text-danger">{state.error}</p>}
       {state?.ok && state.message && <p className="text-sm text-primary">{state.message}</p>}

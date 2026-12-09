@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { sendContact } from "@/app/actions/contact";
 import type { ContactState } from "@/lib/contact";
@@ -27,7 +27,15 @@ export function ContactForm({ kinds, initialKind, defaultName, defaultContact }:
   }
 
   return (
-    <form action={act} className="ticket space-y-4 px-5 pb-6 pt-5">
+    <form
+      // Not action={act}: React resets an action form after every submit, which would wipe the text on an error.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => act(fd));
+      }}
+      className="ticket space-y-4 px-5 pb-6 pt-5"
+    >
       <fieldset>
         <legend className="label">কী নিয়ে লিখছো?</legend>
         <div className="flex flex-wrap gap-2">

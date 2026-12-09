@@ -1,11 +1,18 @@
 "use client";
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { updateProfile } from "@/app/actions/account";
 
 export function ProfileForm({ name, username }: { name: string; username: string }) {
   const [state, action, pending] = useActionState(updateProfile, null);
   return (
-    <form action={action} className="card space-y-3 p-4">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => action(fd));
+      }}
+      className="card space-y-3 p-4"
+    >
       <div>
         <label className="label" htmlFor="p-name">নাম</label>
         <input id="p-name" name="name" className="input" defaultValue={name} maxLength={40} required />
