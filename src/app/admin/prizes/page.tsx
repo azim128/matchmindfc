@@ -2,6 +2,8 @@ import { asc, desc } from "drizzle-orm";
 import { db } from "@/db";
 import { prizes, sponsors } from "@/db/schema";
 import { upsertPrize } from "@/app/actions/admin";
+import { ImageInput } from "@/components/admin/ImageInput";
+import { Split } from "@/components/admin/AdminNav";
 import { ActionForm, Field } from "@/components/admin/ActionForm";
 import { maskPhone, toBn, weekStart } from "@/lib/format";
 import { getLeaderboard } from "@/lib/queries";
@@ -21,8 +23,10 @@ export default async function AdminPrizes({ searchParams }: { searchParams: Prom
   const contact = new Map(contacts.map((c) => [c.id, c]));
   const winners = new Set(list.map((p) => p.winnerUserId).filter(Boolean));
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">{editing ? "পুরস্কার এডিট" : "নতুন পুরস্কার"}</h1>
+    <Split
+      form={
+        <>
+      <h1 className="font-display text-2xl font-bold">{editing ? "পুরস্কার এডিট" : "নতুন পুরস্কার"}</h1>
       <ActionForm action={upsertPrize} key={editing?.id ?? "new"}>
         {editing && <input type="hidden" name="id" value={editing.id} />}
         <div className="grid grid-cols-2 gap-2">
@@ -42,9 +46,12 @@ export default async function AdminPrizes({ searchParams }: { searchParams: Prom
             {top10.map((t) => <option key={t.userId} value={t.userId}>{t.name} ({t.points})</option>)}
           </select>
         </Field>
-        <Field label="ছবি (সর্বোচ্চ ২ MB)"><input name="image" type="file" accept="image/*" className="input py-2" /></Field>
+        <ImageInput name="image" label="পুরস্কারের ছবি" current={editing?.imageUrl} shape="wide" />
       </ActionForm>
 
+        </>
+      }
+    >
       <section className="card p-4">
         <h2 className="mb-2 font-bold">এই সপ্তাহের টপ ১০</h2>
         <p className="mb-2 text-xs text-muted">পুরস্কারের আগে ফোনে কল করে যাচাই করো। পুরো নম্বর দেখা যায় শুধু বিজয়ীর।</p>
@@ -67,6 +74,6 @@ export default async function AdminPrizes({ searchParams }: { searchParams: Prom
           <li key={p.id}><a className="flex justify-between p-3" href={`/admin/prizes?id=${p.id}`}><span>{p.titleBn}</span><span className="text-muted">{p.periodType} · {p.periodStart}</span></a></li>
         ))}
       </ul>
-    </div>
+    </Split>
   );
 }

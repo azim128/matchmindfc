@@ -3,6 +3,7 @@ import { asc } from "drizzle-orm";
 import { db } from "@/db";
 import { competitions, sponsors } from "@/db/schema";
 import { upsertRound } from "@/app/actions/admin";
+import { Split } from "@/components/admin/AdminNav";
 import { ActionForm, Field } from "@/components/admin/ActionForm";
 import { bnKickoff, toBn } from "@/lib/format";
 import { getAllMatchesAdmin } from "@/lib/queries";
@@ -24,7 +25,9 @@ export default async function AdminRounds({ searchParams }: { searchParams: Prom
   const roundName = new Map(list.map((r) => [r.id, r.titleBn]));
 
   return (
-    <div className="space-y-4">
+    <Split
+      form={
+        <>
       <h1 className="font-display text-2xl font-bold">{editing ? `ব্যাচ এডিট: ${editing.titleBn}` : "নতুন ব্যাচ"}</h1>
       <p className="text-sm text-muted">
         একটা ব্যাচে এক বা একাধিক ম্যাচ রাখো, যেমন &quot;UCL নাইট ৬&quot; বা &quot;লা লিগা ম্যাচডে ৩&quot;। ফ্যানরা এক টিকিটে সব ম্যাচের স্কোর দেবে, প্রতিটা ম্যাচ নিজের কিকঅফে লক হবে।
@@ -87,7 +90,10 @@ export default async function AdminRounds({ searchParams }: { searchParams: Prom
       </ActionForm>
       {editing && <Link href="/admin/rounds" className="block text-center text-sm text-muted underline">নতুন ব্যাচ বানাও</Link>}
 
-      <h2 className="font-bold">সব ব্যাচ</h2>
+        </>
+      }
+    >
+      <h2 className="font-display text-xl font-bold">সব ব্যাচ</h2>
       <ul className="card divide-y divide-line text-sm">
         {list.length === 0 && <li className="p-3 text-muted">এখনো কোনো ব্যাচ নেই</li>}
         {list.map((r) => (
@@ -100,6 +106,6 @@ export default async function AdminRounds({ searchParams }: { searchParams: Prom
           </li>
         ))}
       </ul>
-    </div>
+    </Split>
   );
 }

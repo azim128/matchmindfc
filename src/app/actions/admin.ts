@@ -32,6 +32,14 @@ async function maybeUpload(f: FormData, key: string, folder: string) {
   return null;
 }
 
+/** New image URL, `null` when the admin removed it, or `undefined` to leave it unchanged. */
+async function imageField(f: FormData, key: string, folder: string): Promise<string | null | undefined> {
+  const up = await maybeUpload(f, key, folder);
+  if (up) return up;
+  if (f.get(`${key}Remove`) === "1") return null;
+  return undefined;
+}
+
 /** Dhaka local "YYYY-MM-DDTHH:mm" from <input type=datetime-local> → UTC Date. */
 function dhakaLocalToUtc(v: string) {
   const d = new Date(`${v}:00+06:00`);
@@ -165,8 +173,8 @@ export async function upsertTeam(_p: unknown, f: FormData): Promise<R> {
   const nameEn = str(f, "nameEn"), nameBn = str(f, "nameBn"), shortName = str(f, "shortName");
   if (!nameEn || !nameBn || !shortName) return { ok: false, error: "সব নাম দাও" };
   try {
-    const logoUrl = (await maybeUpload(f, "logo", "teams")) ?? str(f, "logoUrl");
-    const values = { nameEn, nameBn, shortName: shortName.toUpperCase().slice(0, 4), color: str(f, "color") ?? "#22C55E", ...(logoUrl ? { logoUrl } : {}) };
+    const logoUrl = await imageField(f, "logo", "teams");
+    const values = { nameEn, nameBn, shortName: shortName.toUpperCase().slice(0, 4), color: str(f, "color") ?? "#22C55E", ...(logoUrl !== undefined ? { logoUrl } : {}) };
     const id = str(f, "id");
     if (id) await db.update(teams).set(values).where(eq(teams.id, id));
     else await db.insert(teams).values(values);
@@ -185,8 +193,8 @@ export async function upsertCompetition(_p: unknown, f: FormData): Promise<R> {
   const nameEn = str(f, "nameEn"), nameBn = str(f, "nameBn"), slug = str(f, "slug");
   if (!nameEn || !nameBn || !slug) return { ok: false, error: "সব ঘর পূরণ করো" };
   try {
-    const logoUrl = (await maybeUpload(f, "logo", "competitions")) ?? str(f, "logoUrl");
-    const values = { nameEn, nameBn, slug: slug.toLowerCase(), ...(logoUrl ? { logoUrl } : {}) };
+    const logoUrl = await imageField(f, "logo", "competitions");
+    const values = { nameEn, nameBn, slug: slug.toLowerCase(), ...(logoUrl !== undefined ? { logoUrl } : {}) };
     const id = str(f, "id");
     if (id) await db.update(competitions).set(values).where(eq(competitions.id, id));
     else await db.insert(competitions).values(values);
@@ -206,7 +214,7 @@ export async function upsertSponsor(_p: unknown, f: FormData): Promise<R> {
   const name = str(f, "name");
   if (!name) return { ok: false, error: "ব্র্যান্ডের নাম দাও" };
   try {
-    const logoUrl = (await maybeUpload(f, "logo", "sponsors")) ?? str(f, "logoUrl");
+    const logoUrl = await imageField(f, "logo", "sponsors");
     const from = str(f, "activeFrom"), to = str(f, "activeTo");
     const values = {
       name,
@@ -215,7 +223,7 @@ export async function upsertSponsor(_p: unknown, f: FormData): Promise<R> {
       isActive: bool(f, "isActive"),
       activeFrom: from ? dhakaLocalToUtc(`${from}T00:00`) : null,
       activeTo: to ? dhakaLocalToUtc(`${to}T23:59`) : null,
-      ...(logoUrl ? { logoUrl } : {}),
+      ...(logoUrl !== undefined ? { logoUrl } : {}),
     };
     const id = str(f, "id");
     if (id) await db.update(sponsors).set(values).where(eq(sponsors.id, id));
@@ -258,7 +266,7 @@ export async function upsertPrize(_p: unknown, f: FormData): Promise<R> {
   const titleBn = str(f, "titleBn"), periodStart = str(f, "periodStart"), periodType = str(f, "periodType");
   if (!titleBn || !periodStart || !periodType) return { ok: false, error: "শিরোনাম, ধরন আর শুরুর তারিখ দাও" };
   try {
-    const imageUrl = (await maybeUpload(f, "image", "prizes")) ?? str(f, "imageUrl");
+    const imageUrl = await imageField(f, "image", "prizes");
     const values = {
       titleBn,
       periodStart,
@@ -266,7 +274,7 @@ export async function upsertPrize(_p: unknown, f: FormData): Promise<R> {
       descriptionBn: str(f, "descriptionBn"),
       sponsorId: str(f, "sponsorId"),
       winnerUserId: str(f, "winnerUserId"),
-      ...(imageUrl ? { imageUrl } : {}),
+      ...(imageUrl !== undefined ? { imageUrl } : {}),
     };
     const id = str(f, "id");
     if (id) await db.update(prizes).set(values).where(eq(prizes.id, id));
@@ -312,4 +320,22 @@ export async function setBan(userId: string, banned: boolean): Promise<R> {
   revalidateTag("leaderboard", "max");
   revalidatePath("/admin/users");
   return { ok: true };
+}
+
+// ---------- Email ----------
+
+export async function sendTestEmail(_p: unknown, f: FormData): Promise<R> {
+  void f;
+  let admin;
+  try {
+    admin = await requireAdmin();
+  } catch {
+    return { ok: false, error: "শুধু অ্যাডমিন" };
+  }
+  if (!admin.email) return { ok: false, error: "তোমার অ্যাকাউন্টে ইমেইল নেই" };
+  const { codeEmail, sendEmail } = await import("@/lib/email");
+  const r = await sendEmail({ to: admin.email, ...codeEmail("forget-password", "123456", admin.name) });
+  return r.ok
+    ? { ok: true, message: `টেস্ট ইমেইল গেছে ${admin.email}-এ (id ${r.id})। ইনবক্স আর স্প্যাম দুটোই দেখো।` }
+    : { ok: false, error: `Resend: ${r.error}` };
 }

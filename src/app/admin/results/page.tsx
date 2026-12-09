@@ -8,9 +8,10 @@ export default async function AdminResults() {
   const started = all.filter((m) => m.kickoffAt <= new Date() && m.status !== "postponed");
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">ফলাফল</h1>
+      <h1 className="font-display text-2xl font-bold">ফলাফল</h1>
       <p className="text-sm text-muted">শুধু ৯০ মিনিট + ইনজুরি টাইমের স্কোর। ভুল হলে ঠিক করে আবার সেভ করো, সব পয়েন্ট নতুন করে হিসাব হবে।</p>
       {!started.length && <p className="card p-4 text-center text-muted">এখনো কোনো ম্যাচ শুরু হয়নি</p>}
+      <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
       {started.map((m) => (
         <ActionForm key={m.id} action={setResult} submit={m.status === "finished" ? "ফলাফল ঠিক করো" : "ফলাফল সেভ করো"}>
           <input type="hidden" name="matchId" value={m.id} />
@@ -25,6 +26,7 @@ export default async function AdminResults() {
           {m.status === "finished" && <p className="text-xs text-accent">বর্তমান ফল: {toBn(m.homeScore)}-{toBn(m.awayScore)}</p>}
         </ActionForm>
       ))}
+      </div>
     </div>
   );
 }

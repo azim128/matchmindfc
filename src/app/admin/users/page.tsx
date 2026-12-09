@@ -15,13 +15,13 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
     .limit(100);
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">ইউজার</h1>
-      <form className="flex gap-2">
+      <h1 className="font-display text-2xl font-bold">ইউজার</h1>
+      <form className="flex max-w-xl gap-2">
         <input name="q" defaultValue={q} className="input" placeholder="নাম, ইউজারনেম, ইমেইল বা নম্বর" />
         <button className="btn btn-ghost">খোঁজো</button>
       </form>
       <p className="text-xs text-muted">পাসওয়ার্ড ভুলে গেলে ইউজার নিজেই /forgot-password থেকে ইমেইলে কোড নিয়ে রিসেট করতে পারে।</p>
-      <ul className="card divide-y divide-line text-sm">
+      <ul className="card divide-y divide-line text-sm lg:grid lg:grid-cols-2 lg:divide-y-0 lg:[&>li]:border-b lg:[&>li]:border-line lg:[&>li:nth-child(odd)]:border-r">
         {list.map((u) => (
           <li key={u.id} className="flex items-center gap-2 p-3">
             <div className="flex-1">

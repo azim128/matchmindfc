@@ -6,6 +6,7 @@ import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
 import { RefCapture } from "@/components/RefCapture";
 import { Footer } from "@/components/Footer";
+import { Container } from "@/components/Container";
 import { bn, SOCIAL } from "@/lib/bn";
 import { siteUrl } from "@/lib/site";
 
@@ -27,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-dvh">
         <header className="sticky top-0 z-30 border-b border-line/70 bg-bg/85 backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-md items-center justify-between px-4">
+          <Container className="flex h-14 items-center justify-between px-4">
             <Link href="/" className="flex items-center gap-2.5" aria-label="MatchMind Predictor হোম">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo.svg" alt="" width={32} height={32} />
@@ -44,9 +45,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             >
               <YouTubeIcon size={17} className="text-primary" /> চ্যানেল
             </a>
-          </div>
+          </Container>
         </header>
-        <main className="mx-auto max-w-md px-4 pb-28 pt-5">{children}</main>
+        <Container as="main" className="px-4 pb-28 pt-5">{children}</Container>
         <Footer />
         <BottomNav />
         <RefCapture />

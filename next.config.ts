@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
     "/r/[slug]/s/[userId]/card": ["./assets/**/*", "./public/logo.svg"],
   },
   images: { unoptimized: true },
+  // Admin image uploads go through server actions (default limit is 1 MB).
+  experimental: { serverActions: { bodySizeLimit: "3mb" } },
 };
 
 export default nextConfig;

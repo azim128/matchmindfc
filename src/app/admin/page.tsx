@@ -26,13 +26,14 @@ export default async function AdminHome() {
   );
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">ড্যাশবোর্ড</h1>
-      <div className="grid grid-cols-2 gap-3">
+      <h1 className="font-display text-2xl font-bold">ড্যাশবোর্ড</h1>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {card("মোট ইউজার", t.users)}
         {card("আজকের সাইন আপ", t.today)}
         {card("এই সপ্তাহের প্রেডিকশন", t.week_preds)}
         {card("রেফারেল থেকে", t.referred)}
       </div>
+      <div className="grid gap-4 lg:grid-cols-2">
       <section className="card p-4">
         <h2 className="mb-2 font-bold">শেয়ার (প্ল্যাটফর্ম অনুযায়ী)</h2>
         {shares.rows.length ? (
@@ -44,8 +45,9 @@ export default async function AdminHome() {
         {pending.rows.length ? (
           <ul className="space-y-1 text-sm">{pending.rows.map((r) => <li key={r.slug}>{r.home} vs {r.away}</li>)}</ul>
         ) : <p className="text-sm text-muted">কোনো ফলাফল বাকি নেই</p>}
-        <Link href="/admin/results" className="mt-2 block text-sm text-primary">ফলাফল বসাও →</Link>
+        <Link href="/admin/results" className="mt-2 block text-sm text-primary">ফলাফল বসাও</Link>
       </section>
+      </div>
     </div>
   );
 }

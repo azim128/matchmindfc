@@ -3,6 +3,8 @@ import { asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { sponsorPlacements, sponsors } from "@/db/schema";
 import { deletePlacement, upsertPlacement, upsertSponsor } from "@/app/actions/admin";
+import { ImageInput } from "@/components/admin/ImageInput";
+import { Split } from "@/components/admin/AdminNav";
 import { ActionForm, Field } from "@/components/admin/ActionForm";
 import { SmallActionButton } from "@/components/admin/DeleteButton";
 import { toBn } from "@/lib/format";
@@ -44,8 +46,10 @@ export default async function AdminSponsors({ searchParams }: { searchParams: Pr
     : null;
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">{editing ? `স্পনসর: ${editing.name}` : "নতুন স্পনসর"}</h1>
+    <Split
+      form={
+        <>
+      <h1 className="font-display text-2xl font-bold">{editing ? `স্পনসর: ${editing.name}` : "নতুন স্পনসর"}</h1>
       {editing && (
         <section className="card p-4">
           <h2 className="mb-2 font-bold">রিপোর্ট (স্ক্রিনশট নিয়ে ব্র্যান্ডকে পাঠাও)</h2>
@@ -66,7 +70,7 @@ export default async function AdminSponsors({ searchParams }: { searchParams: Pr
           <Field label="শুরু"><input name="activeFrom" type="date" className="input" defaultValue={d(editing?.activeFrom ?? null)} /></Field>
           <Field label="শেষ"><input name="activeTo" type="date" className="input" defaultValue={d(editing?.activeTo ?? null)} /></Field>
         </div>
-        <Field label="লোগো (সর্বোচ্চ ২ MB)"><input name="logo" type="file" accept="image/*" className="input py-2" /></Field>
+        <ImageInput name="logo" label="ব্র্যান্ডের লোগো" current={editing?.logoUrl} shape="wide" />
         <label className="flex items-center gap-2"><input type="checkbox" name="isActive" defaultChecked={editing?.isActive ?? true} /> চালু</label>
       </ActionForm>
 
@@ -98,7 +102,10 @@ export default async function AdminSponsors({ searchParams }: { searchParams: Pr
         </>
       )}
 
-      <h2 className="font-bold">সব স্পনসর</h2>
+        </>
+      }
+    >
+      <h2 className="font-display text-xl font-bold">সব স্পনসর</h2>
       <ul className="card divide-y divide-line">
         {list.map((s) => (
           <li key={s.id}>
@@ -111,6 +118,6 @@ export default async function AdminSponsors({ searchParams }: { searchParams: Pr
         ))}
       </ul>
       {editing && <a href="/admin/sponsors" className="block text-center text-sm text-muted underline">নতুন স্পনসর যোগ করো</a>}
-    </div>
+    </Split>
   );
 }

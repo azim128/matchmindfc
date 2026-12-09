@@ -3,6 +3,8 @@ import { asc } from "drizzle-orm";
 import { db } from "@/db";
 import { competitions, rounds, sponsors, teams } from "@/db/schema";
 import { upsertMatch } from "@/app/actions/admin";
+import { TeamBadge } from "@/components/TeamBadge";
+import { Split } from "@/components/admin/AdminNav";
 import { ActionForm, Field } from "@/components/admin/ActionForm";
 import { bnKickoff } from "@/lib/format";
 import { getAllMatchesAdmin, getMatchById } from "@/lib/queries";
@@ -23,8 +25,10 @@ export default async function AdminMatches({ searchParams }: { searchParams: Pro
   ]);
   const teamOpts = allTeams.map((t) => <option key={t.id} value={t.id}>{t.nameEn}</option>);
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">{editing ? "ম্যাচ এডিট" : "নতুন ম্যাচ"}</h1>
+    <Split
+      form={
+        <>
+      <h1 className="font-display text-2xl font-bold">{editing ? "ম্যাচ এডিট" : "নতুন ম্যাচ"}</h1>
       <ActionForm action={upsertMatch} key={editing?.id ?? "new"}>
         {editing && <input type="hidden" name="id" value={editing.id} />}
         <Field label="লিগ">
@@ -65,11 +69,16 @@ export default async function AdminMatches({ searchParams }: { searchParams: Pro
       </ActionForm>
       {editing && <Link href="/admin/matches" className="block text-center text-sm text-muted underline">নতুন ম্যাচ যোগ করো</Link>}
 
-      <h2 className="font-bold">সব ম্যাচ</h2>
-      <ul className="space-y-2">
+        </>
+      }
+    >
+      <h2 className="font-display text-xl font-bold">সব ম্যাচ</h2>
+      <ul className="card divide-y divide-line">
         {list.map((m) => (
-          <li key={m.id} className="card flex items-center gap-2 p-3 text-sm">
-            <div className="flex-1">
+          <li key={m.id} className={`flex items-center gap-3 p-3 text-sm ${m.id === editing?.id ? "bg-surface-2" : ""}`}>
+            <TeamBadge team={m.home} size={30} />
+            <TeamBadge team={m.away} size={30} />
+            <div className="min-w-0 flex-1">
               <p className="font-semibold">{m.home.nameEn} vs {m.away.nameEn} {m.isFeatured && "⭐"}</p>
               <p className="text-xs text-muted">{m.competition.nameBn} · {bnKickoff(m.kickoffAt)} · {m.status}</p>
             </div>
@@ -77,6 +86,6 @@ export default async function AdminMatches({ searchParams }: { searchParams: Pro
           </li>
         ))}
       </ul>
-    </div>
+    </Split>
   );
 }
