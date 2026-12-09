@@ -8,7 +8,7 @@ import { users } from "@/db/schema";
 import { getAuthUser } from "@/lib/auth/server";
 import { normalizePhone } from "@/lib/phone";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
-import { ensureAccountUser, getCurrentUser } from "@/lib/session";
+import { claimGuestFromCookie, ensureAccountUser, getCurrentUser } from "@/lib/session";
 
 const DISPOSABLE = new Set([
   "mailinator.com", "10minutemail.com", "guerrillamail.com", "tempmail.com", "temp-mail.org", "yopmail.com",
@@ -16,7 +16,9 @@ const DISPOSABLE = new Set([
 ]);
 
 /** Called before signUp.email on the client: blocks disposable domains and >5 sign-ups/hour per IP. */
-export async function preSignupCheck(email: string): Promise<{ ok: boolean; error?: string }> {
+export async function preSignupCheck(email: string, phone?: string): Promise<{ ok: boolean; error?: string }> {
+  // Check the phone before the account is created, so a typo doesn't leave a half-finished sign-up.
+  if (phone && !normalizePhone(phone)) return { ok: false, error: "মোবাইল নম্বর সঠিক না (01XXXXXXXXX)" };
   const domain = email.split("@")[1]?.toLowerCase() ?? "";
   if (DISPOSABLE.has(domain)) return { ok: false, error: "এই ইমেইল ডোমেইন চলবে না, অন্য ইমেইল দাও" };
   const ip = await clientIp();
@@ -46,6 +48,7 @@ export async function linkAccount(input: { phone?: string }) {
     refBy: ref && /^[0-9a-f-]{36}$/i.test(ref) ? ref : null,
     refSrc: jar.get("mm_src")?.value?.slice(0, 20) ?? null,
   });
+  await claimGuestFromCookie(u.id);
   return { ok: true as const, username: u.username };
 }
 

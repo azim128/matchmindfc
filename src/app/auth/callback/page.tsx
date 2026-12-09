@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAuthUser } from "@/lib/auth/server";
-import { ensureAccountUser } from "@/lib/session";
+import { claimGuestFromCookie, ensureAccountUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +9,10 @@ export const dynamic = "force-dynamic";
 export default async function Callback({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = (await searchParams).next;
   const au = await getAuthUser();
-  if (au) await ensureAccountUser(au);
+  if (au) {
+    const u = await ensureAccountUser(au);
+    // Pages can't change cookies; the guest's predictions still move, the stale cookie is harmless.
+    await claimGuestFromCookie(u.id).catch(() => {});
+  }
   redirect(next && next.startsWith("/") && !next.startsWith("//") ? next : "/me");
 }

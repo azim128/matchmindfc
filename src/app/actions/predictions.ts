@@ -61,7 +61,7 @@ export async function submitPrediction(input: { matchId: string; home: number; a
 type Player = typeof users.$inferSelect;
 
 /** Find or create the guest player for a name + Bangladeshi mobile. Same number = same player. */
-async function resolveGuest(nameInput: string, phoneInput: string): Promise<{ player: Player } | { error: string; code: "invalid" | "rate" }> {
+async function resolveGuest(nameInput: string, phoneInput: string): Promise<{ player: Player } | { error: string; code: "invalid" | "rate" | "auth" }> {
   const name = nameInput.trim();
   if (name.length < 2 || name.length > 40) return { error: bn.predict.badName, code: "invalid" };
   const phone = normalizePhone(phoneInput);
@@ -85,6 +85,8 @@ async function resolveGuest(nameInput: string, phoneInput: string): Promise<{ pl
     player = created ?? (await db.query.users.findFirst({ where: eq(users.phone, phone) }));
   }
   if (!player || player.isBanned) return { error: bn.predict.error, code: "invalid" };
+  // A number that belongs to a registered account needs its password, not just the number.
+  if (!player.isGuest) return { error: "এই নম্বরে একটা অ্যাকাউন্ট আছে। লগইন করে প্রেডিক্ট করো।", code: "auth" };
   return { player };
 }
 

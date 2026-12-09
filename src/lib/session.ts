@@ -85,7 +85,7 @@ export async function ensureAccountUser(
   opts: { phone?: string | null; refBy?: string | null; refSrc?: string | null } = {},
 ): Promise<User> {
   const email = au.email.toLowerCase();
-  const role = adminEmails().includes(email) ? "admin" : undefined;
+  const role = adminEmails().includes(email) ? ("admin" as const) : undefined;
 
   const existing = await db.query.users.findFirst({
     where: or(eq(users.authUserId, au.id), eq(users.email, email)),
@@ -121,23 +121,47 @@ export async function ensureAccountUser(
     }
   }
 
-  const [u] = await db
-    .insert(users)
-    .values({
-      authUserId: au.id,
-      email,
-      name: au.name || email.split("@")[0],
-      username: await uniqueUsername(au.name || email.split("@")[0]),
-      isGuest: false,
-      image: au.image ?? null,
-      phone: opts.phone ?? null,
-      role: role ?? "user",
-      refBy: opts.refBy ?? null,
-      refSrc: opts.refSrc ?? null,
-    })
-    .onConflictDoNothing()
-    .returning();
-  return u ?? (await db.query.users.findFirst({ where: eq(users.authUserId, au.id) }))!;
+  const values = {
+    authUserId: au.id,
+    email,
+    name: au.name || email.split("@")[0],
+    isGuest: false,
+    image: au.image ?? null,
+    role: (role ?? "user") as "user" | "admin",
+    refBy: opts.refBy ?? null,
+    refSrc: opts.refSrc ?? null,
+  };
+  // The phone may already belong to another account: then create the row without it rather than fail.
+  const phoneFree = opts.phone ? !(await db.query.users.findFirst({ where: eq(users.phone, opts.phone), columns: { id: true } })) : false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const [u] = await db
+      .insert(users)
+      .values({ ...values, username: await uniqueUsername(values.name), phone: phoneFree && attempt === 0 ? opts.phone! : null })
+      .onConflictDoNothing()
+      .returning();
+    if (u) return u;
+    // Lost a race with a parallel request for the same login, or a unique value collided: look again, then retry.
+    const again = await db.query.users.findFirst({ where: or(eq(users.authUserId, au.id), eq(users.email, email)) });
+    if (again) return again;
+  }
+  throw new Error("Could not create the user row for this login");
+}
+
+/** After sign-up/login: move predictions made as a guest on this device into the account. */
+export async function claimGuestFromCookie(accountId: string) {
+  const guestId = await guestUserIdFromCookie();
+  if (!guestId || guestId === accountId) return;
+  const guest = await db.query.users.findFirst({ where: eq(users.id, guestId) });
+  if (guest?.isGuest) {
+    if (guest.phone) {
+      const acc = await db.query.users.findFirst({ where: eq(users.id, accountId), columns: { phone: true } });
+      await mergeGuestInto(guest.id, accountId);
+      if (!acc?.phone) await db.update(users).set({ phone: guest.phone }).where(eq(users.id, accountId));
+    } else {
+      await mergeGuestInto(guest.id, accountId);
+    }
+  }
+  (await cookies()).delete(GUEST_COOKIE);
 }
 
 /** Move a guest's predictions into an account; duplicates for the same match keep the account's. */
@@ -164,7 +188,8 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   const guestId = await guestUserIdFromCookie();
   if (guestId) {
     const u = await db.query.users.findFirst({ where: eq(users.id, guestId) });
-    if (u) return { ...u, via: "guest" };
+    // A guest cookie never signs anyone into a registered account.
+    if (u?.isGuest) return { ...u, via: "guest" };
   }
   return null;
 }

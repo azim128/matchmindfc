@@ -39,7 +39,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: "login" | "signup"; go
     start(async () => {
       if (mode === "signup") {
         if (name.length < 2) return setErr(bn.predict.badName);
-        const pre = await preSignupCheck(email);
+        const pre = await preSignupCheck(email, phone || undefined);
         if (!pre.ok) return setErr(pre.error ?? bn.predict.error);
         const { error } = await authClient.signUp.email({ email, password, name });
         if (error) return setErr(errorText(error.code, error.message, mode));
