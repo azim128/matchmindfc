@@ -45,7 +45,7 @@ async function textImg(key: string) {
 }
 
 async function logoData() {
-  const png = await readFile(path.join(process.cwd(), "public", "logo-256.png"));
+  const png = await readFile(path.join(process.cwd(), "public", "logo-mark.png"));
   return `data:image/png;base64,${png.toString("base64")}`;
 }
 

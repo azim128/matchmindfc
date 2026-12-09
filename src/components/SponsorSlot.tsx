@@ -18,7 +18,7 @@ export function SponsorSlot({
     if (variant === "match") return null;
     return (
       <a href={SOCIAL.youtube} target="_blank" rel="noopener" className="card flex items-center gap-3 p-3 text-sm">
-        <img src="/logo-256.png" alt="" width={32} height={32} />
+        <img src="/logo-mark.png" alt="" width={32} height={32} />
         <span className="flex-1">MatchMind FC-এর ম্যাচ অ্যানালাইসিস দেখো YouTube-এ</span>
         <span className="text-primary">দেখো →</span>
       </a>
