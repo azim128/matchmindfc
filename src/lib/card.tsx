@@ -338,3 +338,26 @@ export async function renderRoundCard(data: RoundCardData, format: CardFormat, o
   );
   return new ImageResponse(node, { width, height, fonts: await fonts(), headers: opts.headers });
 }
+
+/** Link preview for the home page and any page without its own image: full logo, name, invitation. */
+export async function renderHomeCard() {
+  const [cta, free, logoPng] = await Promise.all([textImg("predict-cta"), textImg("free-game"), readFile(path.join(process.cwd(), "public", "logo.png"))]);
+  const logo = `data:image/png;base64,${logoPng.toString("base64")}`;
+  const { width, height } = CARD_SIZES.og;
+  const node = (
+    <div style={{ width, height, display: "flex", alignItems: "center", padding: "0 64px", gap: 52, background: `radial-gradient(circle at 30% 50%, #165a3d 0%, ${C.bg} 70%)`, fontFamily: "Hind, HindBn", color: C.text }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={logo} width={400} height={400} alt="" />
+      <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+        <div style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: 76, fontWeight: 800, lineHeight: 1 }}>MatchMind</div>
+        <div style={{ display: "flex", fontSize: 44, fontWeight: 700, color: C.accent, lineHeight: 1 }}>Score Predictor</div>
+        <div style={{ display: "flex", fontSize: 30, color: C.muted, lineHeight: 1.35, maxWidth: 560 }}>Premier League, La Liga, UCL & more</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 10 }}>
+          <Img i={cta} scale={1.4} />
+          <Img i={free} scale={0.95} />
+        </div>
+      </div>
+    </div>
+  );
+  return new ImageResponse(node, { width, height, fonts: await fonts() });
+}

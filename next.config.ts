@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
     "/match/[slug]/opengraph-image": ["./assets/**/*", "./public/logo-mark.png"],
     "/r/[slug]/s/[userId]/card": ["./assets/**/*", "./public/logo-mark.png"],
     "/r/[slug]/opengraph-image": ["./assets/**/*", "./public/logo-mark.png"],
+    "/opengraph-image": ["./assets/**/*", "./public/logo.png"],
   },
   images: { unoptimized: true },
   // Put og:image and the other share tags in <head> for every visitor. By default Next streams them

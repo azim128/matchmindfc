@@ -21,11 +21,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getSharedPrediction(id);
   if (!p) return {};
   const title = `${p.user.name}-এর প্রেডিকশন: ${p.match.home.nameEn} ${toBn(p.homeScore)}-${toBn(p.awayScore)} ${p.match.away.nameEn}`;
-  const image = `/p/${id}/og?v=${p.match.resultVersion}`;
+  const image = `/p/${id}/og?v=${p.match.resultVersion}j`;
+  const url = `/p/${id}`; // canonical: shares carry ?ref=…, crawlers should treat them as one page
   return {
     title,
     description: "তুমি কী মনে করো? প্রেডিক্ট করো MatchMind-এ, ফ্রি!",
-    openGraph: { title, images: [{ url: image, width: 1200, height: 630 }], type: "article" },
+    alternates: { canonical: url },
+    openGraph: { title, url, images: [{ url: image, width: 1200, height: 630, type: "image/jpeg", alt: title }], type: "article" },
     twitter: { card: "summary_large_image", title, images: [image] },
   };
 }

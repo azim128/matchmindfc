@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await getRoundBySlug((await params).slug);
   if (!r) return {};
   const title = `${r.titleBn}: সব ম্যাচের স্কোর প্রেডিক্ট করো`;
-  return { title, description: `${toBn(r.matches.length)}টা ম্যাচ, এক টিকিটে। MatchMind-এ ফ্রি প্রেডিক্ট করো।`, openGraph: { title } };
+  return { title, description: `${toBn(r.matches.length)}টা ম্যাচ, এক টিকিটে। MatchMind-এ ফ্রি প্রেডিক্ট করো।`, alternates: { canonical: `/r/${r.slug}` }, openGraph: { title, url: `/r/${r.slug}` } };
 }
 
 export default async function RoundPage({ params }: Props) {

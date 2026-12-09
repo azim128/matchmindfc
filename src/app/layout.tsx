@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "MatchMind Predictor: স্কোর প্রেডিক্ট করো", template: "%s · MatchMind" },
   description: bn.tagline,
-  openGraph: { siteName: "MatchMind Predictor", locale: "bn_BD", type: "website", images: [{ url: "/logo.png", width: 512, height: 512 }] },
+  openGraph: { siteName: "MatchMind Predictor", locale: "bn_BD", type: "website" },
 };
 
 export const viewport: Viewport = { themeColor: "#072619", width: "device-width", initialScale: 1 };

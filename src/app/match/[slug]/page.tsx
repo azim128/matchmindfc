@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const m = await getMatchBySlug((await params).slug);
   if (!m) return {};
   const title = `${m.home.nameEn} vs ${m.away.nameEn}: কে জিতবে?`;
-  return { title, description: `${m.competition.nameBn}, ${bnKickoff(m.kickoffAt)}। তোমার প্রেডিকশন দাও MatchMind-এ।`, openGraph: { title } };
+  return { title, description: `${m.competition.nameBn}, ${bnKickoff(m.kickoffAt)}। তোমার প্রেডিকশন দাও MatchMind-এ।`, alternates: { canonical: `/match/${m.slug}` }, openGraph: { title, url: `/match/${m.slug}` } };
 }
 
 export default async function MatchPage({ params }: Props) {
