@@ -70,6 +70,16 @@ Vercel reserves `AWS_*` variable names, so set the storage values as `NEON_S3_EN
 
 `python3 scripts/demo-data.py` writes `scripts/demo-data.sql` (12 matches, 14 players, ~120 predictions, a demo sponsor and weekly prize) and `scripts/demo-clear.sql`. Demo rows are tagged: match slugs start with `demo-`, player phones with `0199900`, sponsor and prize names end with `(ডেমো)`. Run `scripts/demo-clear.sql` against the database before launch to remove them all.
 
+## Run it locally
+
+```bash
+bash scripts/setup-local.sh   # once: Node check, npm install, git, .env.local from the Neon "development" branch
+npm run dev                   # http://localhost:3000
+```
+
+Local work uses the Neon branch `development` (a copy of production with demo data), never the live site.
+Reload demo data there: `python3 scripts/demo-data.py`, then run `scripts/demo-data.sql` on that branch.
+
 ## Admin MCP server
 
 Everything the admin panel does is also available as MCP tools, so you can run the app from Claude
