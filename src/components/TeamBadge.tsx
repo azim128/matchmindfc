@@ -5,7 +5,7 @@ type T = { nameEn: string; shortName: string; logoUrl: string | null; color: str
 export function TeamBadge({ team, size = 44 }: { team: T; size?: number }) {
   if (team.logoUrl) {
     return (
-      <span className="inline-flex shrink-0 items-center justify-center rounded-2xl bg-chalk/95 p-1" style={{ width: size, height: size }}>
+      <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-chalk/95" style={{ width: size, height: size, padding: Math.max(2, Math.round(size * 0.09)) }}>
         <img src={team.logoUrl} alt={team.nameEn} loading="lazy" className="h-full w-full object-contain" />
       </span>
     );

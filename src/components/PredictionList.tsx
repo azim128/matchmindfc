@@ -19,11 +19,11 @@ export function PredictionList({ items, showShare }: { items: Item[]; showShare?
             <Link href={`/match/${m.slug}`} className="min-w-0 flex-1 px-4 py-3">
               <p className="text-xs text-muted">{m.competition.nameBn}, {bnKickoff(m.kickoffAt)}</p>
               <div className="mt-2 flex min-w-0 items-center gap-2 font-semibold">
-                <TeamBadge team={m.home} size={22} />
+                <TeamBadge team={m.home} size={30} />
                 <span className="min-w-0 truncate">{m.home.nameEn}</span>
                 <span className="shrink-0 text-muted">বনাম</span>
                 <span className="min-w-0 truncate">{m.away.nameEn}</span>
-                <TeamBadge team={m.away} size={22} />
+                <TeamBadge team={m.away} size={30} />
               </div>
               <p className="mt-2 flex items-center gap-2 text-sm">
                 <span className="text-muted">তোমার স্কোর</span>

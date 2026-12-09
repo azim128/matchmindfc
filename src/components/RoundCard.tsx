@@ -132,11 +132,11 @@ export function RoundCard({ round, matches, player, playerCount, featured = fals
             return (
               <li key={m.id} className="py-3.5">
                 <Link href={`/match/${m.slug}`} className="flex items-center gap-2">
-                  <TeamBadge team={m.home} size={24} />
+                  <TeamBadge team={m.home} size={34} />
                   <span className="min-w-0 truncate font-semibold">{m.home.nameEn}</span>
                   <span className="shrink-0 text-xs text-muted">বনাম</span>
                   <span className="min-w-0 truncate font-semibold">{m.away.nameEn}</span>
-                  <TeamBadge team={m.away} size={24} />
+                  <TeamBadge team={m.away} size={34} />
                 </Link>
                 <p className="mb-2.5 mt-1 text-xs text-muted">
                   {finished ? "ম্যাচ শেষ" : bnKickoff(new Date(m.kickoffAt))}
