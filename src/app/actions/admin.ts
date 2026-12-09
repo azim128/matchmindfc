@@ -48,8 +48,8 @@ function dhakaLocalToUtc(v: string) {
 }
 
 function bust() {
-  revalidateTag("matches", "max");
-  revalidateTag("leaderboard", "max");
+  revalidateTag("matches", { expire: 0 });
+  revalidateTag("leaderboard", { expire: 0 });
 }
 
 // ---------- Matches ----------
@@ -181,8 +181,8 @@ export async function upsertTeam(_p: unknown, f: FormData): Promise<R> {
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
-  revalidateTag("teams", "max");
-  revalidateTag("matches", "max");
+  revalidateTag("teams", { expire: 0 });
+  revalidateTag("matches", { expire: 0 });
   revalidatePath("/admin/teams");
   return { ok: true, message: "সেভ হয়েছে" };
 }
@@ -201,7 +201,7 @@ export async function upsertCompetition(_p: unknown, f: FormData): Promise<R> {
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
-  revalidateTag("teams", "max");
+  revalidateTag("teams", { expire: 0 });
   revalidatePath("/admin/teams");
   return { ok: true, message: "সেভ হয়েছে" };
 }
@@ -306,7 +306,7 @@ export async function upsertVideo(_p: unknown, f: FormData): Promise<R> {
   const id = str(f, "id");
   if (id) await db.update(featuredVideos).set(values).where(eq(featuredVideos.id, id));
   else await db.insert(featuredVideos).values(values);
-  revalidateTag("videos", "max");
+  revalidateTag("videos", { expire: 0 });
   revalidatePath("/admin/videos");
   return { ok: true, message: "সেভ হয়েছে" };
 }
@@ -317,7 +317,7 @@ export async function setBan(userId: string, banned: boolean): Promise<R> {
   const g = await guard();
   if (g) return g;
   await db.update(users).set({ isBanned: banned }).where(eq(users.id, userId));
-  revalidateTag("leaderboard", "max");
+  revalidateTag("leaderboard", { expire: 0 });
   revalidatePath("/admin/users");
   return { ok: true };
 }
