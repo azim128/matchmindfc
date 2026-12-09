@@ -187,7 +187,8 @@ export function PredictPanel({
   if (locked) {
     return (
       <p className="flex items-center justify-center gap-2 py-1 text-sm text-muted">
-        <Lock size={15} /> {match.status === "postponed" ? bn.match.postponed : bn.predict.locked}
+        <Lock size={15} />{" "}
+        {match.status === "postponed" ? bn.match.postponed : match.status === "finished" ? "ম্যাচ শেষ। এই ম্যাচে তুমি প্রেডিক্ট করোনি।" : bn.predict.locked}
       </p>
     );
   }

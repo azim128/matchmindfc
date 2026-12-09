@@ -187,15 +187,15 @@ async function Results() {
       <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
         {res.map((m) => (
           <li key={m.id} className="border-b border-line/60 last:border-0">
-            <Link href={`/match/${m.slug}`} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3">
-              <span className="flex items-center justify-end gap-2 text-right font-semibold">
+            <Link href={`/match/${m.slug}`} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2.5 px-3.5 py-3 text-[15px]">
+              <span className="flex min-w-0 items-center justify-end gap-2 text-right font-semibold">
                 <span className="truncate">{m.home.nameEn}</span>
                 <TeamBadge team={m.home} size={24} />
               </span>
               <span className="scoreboard px-2.5 py-0.5 text-xl leading-none">
                 {toBn(m.homeScore)}-{toBn(m.awayScore)}
               </span>
-              <span className="flex items-center gap-2 font-semibold">
+              <span className="flex min-w-0 items-center gap-2 font-semibold">
                 <TeamBadge team={m.away} size={24} />
                 <span className="truncate">{m.away.nameEn}</span>
               </span>
