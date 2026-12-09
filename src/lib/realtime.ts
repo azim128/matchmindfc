@@ -48,4 +48,8 @@ export async function sealSplit(matchId: string) {
   }
 }
 
-export const realtimeUrl = () => process.env.NEON_REALTIME_URL ?? null;
+/** Browser WebSocket URL. The client needs wss:, so an https: URL from the API is converted. */
+export const realtimeUrl = () => {
+  const u = process.env.NEON_REALTIME_URL;
+  return u ? u.replace(/^https:/, "wss:").replace(/^http:/, "ws:") : null;
+};

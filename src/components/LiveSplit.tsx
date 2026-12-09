@@ -50,7 +50,7 @@ function LiveBars({ sealed, initial, matchId, homeName, awayName }: { sealed: Se
   }, [matchId]);
   const { data, status } = useLiveQuery(sealed, { initialData: initial ? [initial] : [], refreshQuery });
   const row = data?.[0] ?? initial;
-  return <Bars row={row ?? null} homeName={homeName} awayName={awayName} live={status !== "error"} />;
+  return <Bars row={row ?? null} homeName={homeName} awayName={awayName} live={status === "live"} />;
 }
 
 /** Prediction split that updates live through Neon Realtime; falls back to the server-rendered numbers. */
