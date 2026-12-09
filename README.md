@@ -64,4 +64,4 @@ Satori can't shape Bangla conjuncts, so cards only print digits (Bangla digits a
 
 ## Deploying to Vercel
 
-Put the Vercel project in the same region as the Neon project. Add every variable from `.env.local` to the Vercel project, set `NEXT_PUBLIC_SITE_URL` to the production URL, and add that origin as a Neon Auth trusted domain (`neon neon-auth domain add https://…`) and to `preview.realtime.allowedOrigins` in `neon.ts`, then `neon deploy`.
+Vercel reserves `AWS_*` variable names, so set the storage values as `NEON_S3_ENDPOINT`, `NEON_S3_REGION`, `NEON_S3_ACCESS_KEY_ID` and `NEON_S3_SECRET_ACCESS_KEY` there (`src/lib/storage.ts` reads either). Put the Vercel project in the same region as the Neon project. Add every variable from `.env.local` to the Vercel project, set `NEXT_PUBLIC_SITE_URL` to the production URL, and add that origin as a Neon Auth trusted domain (`neon neon-auth domain add https://…`) and to `preview.realtime.allowedOrigins` in `neon.ts`, then `neon deploy`.
