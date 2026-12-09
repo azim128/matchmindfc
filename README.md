@@ -69,3 +69,20 @@ Vercel reserves `AWS_*` variable names, so set the storage values as `NEON_S3_EN
 ## Demo data
 
 `python3 scripts/demo-data.py` writes `scripts/demo-data.sql` (12 matches, 14 players, ~120 predictions, a demo sponsor and weekly prize) and `scripts/demo-clear.sql`. Demo rows are tagged: match slugs start with `demo-`, player phones with `0199900`, sponsor and prize names end with `(ডেমো)`. Run `scripts/demo-clear.sql` against the database before launch to remove them all.
+
+## Admin MCP server
+
+Everything the admin panel does is also available as MCP tools, so you can run the app from Claude
+(or any MCP client): `https://matchmindfc.vercel.app/api/mcp/<MCP_TOKEN>`.
+
+- `MCP_TOKEN` (Vercel env, Sensitive) is the secret part of the URL. Anyone with the full URL has admin
+  rights, so keep it private. To revoke it, set a new value in Vercel and redeploy.
+- Tools: `get_overview`, `list_matches`, `get_match`, `create_match`, `update_match`, `set_result`,
+  `delete_match`, `list_batches`, `create_batch`, `update_batch`, `list_teams`, `create_team`,
+  `update_team` (logo from a URL), `list_leagues`, `upsert_league`, `list_sponsors`, `upsert_sponsor`,
+  `add_sponsor_slot`, `remove_sponsor_slot`, `list_prizes`, `upsert_prize`, `list_videos`,
+  `upsert_video`, `get_leaderboard`, `find_users`, `set_user_banned`, `list_messages`,
+  `set_message_status`.
+- Writes reuse the admin server actions (`src/app/actions/admin.ts`), so validation, slugs, image upload
+  and cache busting behave exactly like the panel. Code: `src/app/api/mcp/[token]/route.ts`,
+  `src/lib/mcp/tools.ts`.

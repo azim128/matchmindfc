@@ -8,6 +8,7 @@ import { competitions, featuredVideos, matches, prizes, rounds, sponsorPlacement
 import { setResultCore } from "@/lib/results";
 import { requireAdmin } from "@/lib/session";
 import { uploadImage } from "@/lib/storage";
+import { isMcpAdmin } from "@/lib/admin-context";
 
 type R = { ok: boolean; error?: string | null; message?: string };
 
@@ -18,6 +19,7 @@ const str = (f: FormData, k: string) => {
 const bool = (f: FormData, k: string) => f.get(k) === "on" || f.get(k) === "true";
 
 async function guard(): Promise<R | null> {
+  if (isMcpAdmin()) return null;
   try {
     await requireAdmin();
     return null;
