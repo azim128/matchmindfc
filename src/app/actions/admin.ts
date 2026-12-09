@@ -95,7 +95,8 @@ export async function upsertMatch(_p: unknown, f: FormData): Promise<R> {
   if (id) {
     await db.update(matches).set(values).where(eq(matches.id, id));
   } else {
-    const base = `${h!.shortName}-vs-${a!.shortName}-${kickoffAt.toISOString().slice(0, 10)}`.toLowerCase().replace(/[^a-z0-9-]/g, "");
+    // Date in the slug is the Bangladesh date fans see, not the UTC one.
+    const base = `${h!.shortName}-vs-${a!.shortName}-${new Date(kickoffAt.getTime() + 6 * 3600_000).toISOString().slice(0, 10)}`.toLowerCase().replace(/[^a-z0-9-]/g, "");
     await db.insert(matches).values({ ...values, slug: base }).onConflictDoUpdate({ target: matches.slug, set: values });
   }
   bust();

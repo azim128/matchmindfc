@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { db } from "@/db";
@@ -176,7 +176,7 @@ export function registerTools(server: McpServer) {
              (select count(*) from matches where status in ('scheduled','live') and kickoff_at < now() - interval '105 minutes')::int as results_pending,
              (select count(*) from contact_messages where status = 'new')::int as new_messages,
              (select count(*) from events where type = 'share')::int as shares`);
-    const pending = await matchRows(and(inArray(matches.status, ["scheduled", "live"]), sql`m.kickoff_at < now() - interval '105 minutes'`), "asc", 20);
+    const pending = await matchRows(and(sql`m.status in ('scheduled','live')`, sql`m.kickoff_at < now() - interval '105 minutes'`), "asc", 20);
     return { site: siteUrl(), ...r.rows[0], results_waiting: pending.map((m) => ({ id: m.id, match: m.match, kickoff: m.kickoff })) };
   }, { readOnly: true });
 
