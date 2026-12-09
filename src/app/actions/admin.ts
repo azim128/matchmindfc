@@ -5,9 +5,6 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import { competitions, featuredVideos, matches, prizes, sponsorPlacements, sponsors, teams, users } from "@/db/schema";
-import { draftMatchPreview } from "@/lib/ai";
-import { bnKickoff } from "@/lib/format";
-import { getMatchById } from "@/lib/queries";
 import { setResultCore } from "@/lib/results";
 import { requireAdmin } from "@/lib/session";
 import { uploadImage } from "@/lib/storage";
@@ -111,26 +108,6 @@ export async function setResult(_p: unknown, f: FormData): Promise<R> {
   bust();
   revalidatePath("/admin/results");
   return { ok: true, message: `ফলাফল সেভ, ${updated}টা প্রেডিকশনের পয়েন্ট হিসাব হয়েছে` };
-}
-
-export async function draftPreview(matchId: string): Promise<R & { text?: string }> {
-  const g = await guard();
-  if (g) return g;
-  const m = await getMatchById(matchId);
-  if (!m) return { ok: false, error: "ম্যাচ পাওয়া যায়নি" };
-  try {
-    const text = await draftMatchPreview({
-      home: m.home.nameBn,
-      away: m.away.nameBn,
-      competition: m.competition.nameBn,
-      kickoff: bnKickoff(m.kickoffAt),
-    });
-    await db.update(matches).set({ previewBn: text }).where(eq(matches.id, matchId));
-    revalidateTag("matches", "max");
-    return { ok: true, text };
-  } catch (e) {
-    return { ok: false, error: `AI কাজ করেনি: ${(e as Error).message}` };
-  }
 }
 
 // ---------- Teams & competitions ----------

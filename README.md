@@ -2,7 +2,7 @@
 
 Free, mobile-first Bangla football score-prediction app for MatchMind FC fans. Predict scores, earn points, share a card to Facebook, WhatsApp, Messenger or Instagram. Free to play: no betting, no entry fees.
 
-**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Drizzle ORM + node-postgres · Neon (Postgres, Auth, Object Storage, AI Gateway, Functions, Realtime) · Vercel.
+**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Drizzle ORM + node-postgres · Neon (Postgres, Auth, Object Storage, Functions, Realtime) · Vercel.
 
 ## Neon services
 
@@ -11,7 +11,6 @@ Free, mobile-first Bangla football score-prediction app for MatchMind FC fans. P
 | Postgres | always | All app data (11 tables) | `src/db/*`, `drizzle/` |
 | Auth (Managed Better Auth) | `auth: true` | Email/password accounts, Google later, password reset by emailed code | `src/lib/auth/*`, `src/app/api/auth/[...path]`, `src/proxy.ts` |
 | Object Storage | `buckets.media` (public_read) | Team, league, sponsor and prize images uploaded from `/admin` | `src/lib/storage.ts` |
-| AI Gateway | `aiGateway: true` | "AI প্রিভিউ" button in `/admin/matches`: drafts a short Bangla match preview | `src/lib/ai.ts` |
 | Functions | `functions.stats` | Public stats API (players, predictions, shares) for `/matchmind` and the media kit | `functions/stats.ts`, `src/lib/stats.ts` |
 | Realtime (beta) | `preview.realtime` | Live "সবার প্রেডিকশন" split on the match page | `src/lib/realtime.ts`, `src/components/LiveSplit.tsx` |
 
@@ -39,7 +38,6 @@ NEXT_PUBLIC_FACEBOOK_URL=https://www.facebook.com/...
 NEXT_PUBLIC_CONTACT_WHATSAPP=8801XXXXXXXXX
 NEXT_PUBLIC_CONTACT_EMAIL=you@example.com
 NEXT_PUBLIC_GOOGLE_LOGIN=1     # only after Google OAuth is configured in Neon Auth
-AI_MODEL=claude-haiku-4-5      # any model enabled on the branch's AI Gateway
 ```
 
 Database:

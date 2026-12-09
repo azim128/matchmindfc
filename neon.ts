@@ -14,8 +14,6 @@ export default defineConfig({
   },
   // Managed Better Auth: email/password now, Google later (see src/lib/auth/server.ts).
   auth: true,
-  // AI Gateway: Bangla match previews for admins (see src/lib/ai.ts).
-  aiGateway: true,
   functions: {
     // Public stats API for the /matchmind page and brand media kit (see functions/stats.ts).
     stats: { name: "MatchMind stats API", source: "./functions/stats.ts" },

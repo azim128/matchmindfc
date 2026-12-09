@@ -4,7 +4,6 @@ import { db } from "@/db";
 import { competitions, sponsors, teams } from "@/db/schema";
 import { upsertMatch } from "@/app/actions/admin";
 import { ActionForm, Field } from "@/components/admin/ActionForm";
-import { AiDraftButton } from "@/components/admin/AiDraftButton";
 import { bnKickoff } from "@/lib/format";
 import { getAllMatchesAdmin, getMatchById } from "@/lib/queries";
 
@@ -67,7 +66,6 @@ export default async function AdminMatches({ searchParams }: { searchParams: Pro
               <p className="font-semibold">{m.home.nameEn} vs {m.away.nameEn} {m.isFeatured && "⭐"}</p>
               <p className="text-xs text-muted">{m.competition.nameBn} · {bnKickoff(m.kickoffAt)} · {m.status}</p>
             </div>
-            <AiDraftButton matchId={m.id} />
             <Link href={`/admin/matches?edit=${m.id}`} className="text-primary">এডিট</Link>
           </li>
         ))}
