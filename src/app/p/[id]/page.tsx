@@ -55,7 +55,7 @@ export default async function SharedPrediction({ params, searchParams }: Props) 
       )}
 
       <article className="ticket overflow-hidden">
-        <img src={`/p/${id}/og?v=${m.resultVersion}`} alt={text} width={1200} height={630} className="h-auto w-full rounded-t-[17px]" />
+        <img src={`/p/${id}/og?v=${m.resultVersion}j`} alt={text} width={1200} height={630} className="h-auto w-full rounded-t-[17px]" />
         <div className="ticket-tear" aria-hidden="true" />
         <div className="ticket-stub px-4 py-4">
           <p className="text-sm text-muted">

@@ -64,7 +64,7 @@ export default async function RoundShare({ params, searchParams }: Props) {
         </div>
       )}
       <article className="ticket overflow-hidden">
-        <img src={`/r/${slug}/s/${userId}/card?v=${version}-${preds.size}`} alt={text} width={1200} height={630} className="h-auto w-full rounded-t-[17px]" />
+        <img src={`/r/${slug}/s/${userId}/card?v=${version}-${preds.size}j`} alt={text} width={1200} height={630} className="h-auto w-full rounded-t-[17px]" />
         <div className="ticket-tear" aria-hidden="true" />
         <div className="ticket-stub px-4 py-4">
           <p className="text-sm text-muted">{round.titleBn}</p>
