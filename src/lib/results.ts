@@ -7,11 +7,18 @@ import { matches } from "@/db/schema";
  * Set a final score and recalculate points for every prediction on that match in one transaction.
  * Idempotent: re-running with a corrected score recalculates everything. Rules match src/lib/scoring.ts.
  */
-export async function setResultCore(matchId: string, home: number, away: number) {
+export async function setResultCore(matchId: string, home: number, away: number, source: "admin" | "auto" = "admin") {
   return db.transaction(async (tx) => {
     await tx
       .update(matches)
-      .set({ homeScore: home, awayScore: away, status: "finished", resultVersion: sql`${matches.resultVersion} + 1` })
+      .set({
+        homeScore: home,
+        awayScore: away,
+        status: "finished",
+        resultSource: source,
+        finishedAt: sql`coalesce(${matches.finishedAt}, now())`,
+        resultVersion: sql`${matches.resultVersion} + 1`,
+      })
       .where(eq(matches.id, matchId));
     const res = await tx.execute(sql`
       update predictions set points = case

@@ -11,6 +11,7 @@ import { PHONE_RE, normalizePhone } from "@/lib/phone";
 import { CompactStepper, Confetti, Sheet } from "./PredictPanel";
 import { TeamBadge } from "./TeamBadge";
 import { useClientValue, useNow } from "./useClient";
+import { Countdown } from "./Countdown";
 
 type Team = { nameEn: string; shortName: string; logoUrl: string | null; color: string };
 
@@ -50,6 +51,11 @@ export function RoundCard({ round, matches, player, playerCount, featured = fals
   const predicted = matches.filter((m) => m.prediction).length;
   const totalPoints = matches.reduce((s, m) => s + (m.prediction?.points ?? 0), 0);
   const anyFinished = matches.some((m) => m.prediction && m.status === "finished");
+  // The first open match to lock decides the batch timer.
+  const nextLock = matches
+    .filter((m) => isOpen(m))
+    .map((m) => m.kickoffAt)
+    .sort()[0];
 
   const [picks, setPicks] = useState<Record<string, Pick>>({});
   const pickOf = (id: string) => picks[id] ?? { h: 0, a: 0 };
@@ -120,6 +126,7 @@ export function RoundCard({ round, matches, player, playerCount, featured = fals
         <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
           <Users size={13} /> {toBn(playerCount)} জন খেলছে
         </p>
+        {nextLock && <Countdown kickoff={nextLock} big className="mt-3 rounded-xl border border-line bg-bg/40 py-2" />}
       </header>
 
       <div className="ticket-tear" aria-hidden="true" />
@@ -138,8 +145,20 @@ export function RoundCard({ round, matches, player, playerCount, featured = fals
                   <span className="min-w-0 truncate font-semibold">{m.away.nameEn}</span>
                   <TeamBadge team={m.away} size={34} />
                 </Link>
-                <p className="mb-2.5 mt-1 text-xs text-muted">
-                  {finished ? "ম্যাচ শেষ" : bnKickoff(new Date(m.kickoffAt))}
+                <p className="mb-2.5 mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                  {finished ? (
+                    "ম্যাচ শেষ"
+                  ) : m.status === "live" ? (
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" /> লাইভ
+                      {m.homeScore !== null && ` ${toBn(m.homeScore)}-${toBn(m.awayScore ?? 0)}`}
+                    </span>
+                  ) : (
+                    <>
+                      <span>{bnKickoff(new Date(m.kickoffAt))}</span>
+                      {isOpen(m) && <Countdown kickoff={m.kickoffAt} />}
+                    </>
+                  )}
                 </p>
 
                 {m.prediction ? (

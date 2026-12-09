@@ -37,8 +37,15 @@ export function MatchHeader({ m, big = false }: { m: MatchView; big?: boolean })
             {toBn(m.homeScore)}-{toBn(m.awayScore)}
           </span>
         ) : m.status === "live" ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-white">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> {bn.match.live}
+          <span className="inline-flex flex-col items-center gap-1">
+            {m.homeScore !== null && (
+              <span className="scoreboard inline-block px-3 py-1 text-3xl leading-none">
+                {toBn(m.homeScore)}-{toBn(m.awayScore ?? 0)}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-white">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> {bn.match.live}
+            </span>
           </span>
         ) : (
           <span className="font-display text-2xl font-extrabold text-muted/70">বনাম</span>
@@ -78,7 +85,7 @@ export function MatchCard({
         </div>
         <MatchHeader m={m} big={featured} />
         {m.status === "scheduled" && (
-          <Countdown kickoff={m.kickoffAt.toISOString()} className={`block text-center text-sm font-semibold text-accent ${featured ? "mt-3" : "mt-2"}`} />
+          <Countdown kickoff={m.kickoffAt.toISOString()} big className={featured ? "mt-3" : "mt-2"} />
         )}
       </Link>
       <div className="ticket-tear" aria-hidden="true" />

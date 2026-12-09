@@ -18,6 +18,7 @@ import {
 import * as admin from "@/app/actions/admin";
 import { getLeaderboard, getUserById } from "@/lib/queries";
 import { siteUrl } from "@/lib/site";
+import { syncResults } from "@/lib/auto-results";
 
 // Admin tools for MatchMind Predictor. Every write goes through the same server actions the
 // admin panel uses (validation, slugs, image upload, cache busting), called with a FormData.
@@ -354,6 +355,13 @@ export function registerTools(server: McpServer) {
       if (m.kickoffAt > new Date()) throw new Error(`This match kicks off ${dhaka(m.kickoffAt)}; enter the result after it is played.`);
       return run(admin.setResult, form({ matchId: m.id, home, away }));
     },
+  );
+
+  tool(
+    "sync_results",
+    "Fetch scores from football-data.org now for matches that have kicked off (normally runs every 10 minutes by itself). Finished matches get their result and points; hand-entered results are never overwritten.",
+    z.object({}),
+    async () => syncResults({ force: true }),
   );
 
   tool(

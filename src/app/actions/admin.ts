@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { competitions, featuredVideos, matches, prizes, rounds, sponsorPlacements, sponsors, teams, users } from "@/db/schema";
 import { setResultCore } from "@/lib/results";
+import { syncResults } from "@/lib/auto-results";
 import { requireAdmin } from "@/lib/session";
 import { uploadImage } from "@/lib/storage";
 import { isMcpAdmin } from "@/lib/admin-context";
@@ -120,6 +121,20 @@ export async function setResult(_p: unknown, f: FormData): Promise<R> {
   bust();
   revalidatePath("/admin/results");
   return { ok: true, message: `ফলাফল সেভ, ${updated}টা প্রেডিকশনের পয়েন্ট হিসাব হয়েছে` };
+}
+
+export async function syncResultsNow(): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  const r = await syncResults({ force: true });
+  revalidatePath("/admin/results");
+  if (!r.ok) return { ok: false, error: r.reason === "FOOTBALL_DATA_TOKEN is not set" ? "FOOTBALL_DATA_TOKEN সেট করা নেই" : `আনতে পারিনি: ${r.reason}` };
+  if (!r.checked) return { ok: true, message: "এখন কোনো ম্যাচ চলছে না" };
+  const parts = [`${r.checked}টা ম্যাচ দেখা হয়েছে`];
+  if (r.live) parts.push(`${r.live}টা চলছে`);
+  if (r.finished.length) parts.push(`${r.finished.length}টার ফল বসেছে`);
+  if (r.unmatched.length) parts.push(`মেলেনি: ${r.unmatched.join(", ")}`);
+  return { ok: true, message: parts.join(", ") };
 }
 
 // ---------- Batches (rounds) ----------

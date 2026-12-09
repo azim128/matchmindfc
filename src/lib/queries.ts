@@ -32,6 +32,7 @@ export type MatchView = {
   sponsorId: string | null;
   roundId: string | null;
   resultVersion: number;
+  resultSource: string | null;
   competition: { id: string; slug: string; nameBn: string; nameEn: string; logoUrl: string | null };
   home: { id: string; nameEn: string; nameBn: string; shortName: string; logoUrl: string | null; color: string };
   away: { id: string; nameEn: string; nameBn: string; shortName: string; logoUrl: string | null; color: string };
@@ -61,6 +62,7 @@ export function matchSelect() {
       sponsorId: matches.sponsorId,
       roundId: matches.roundId,
       resultVersion: matches.resultVersion,
+      resultSource: matches.resultSource,
       competition: {
         id: competitions.id,
         slug: competitions.slug,

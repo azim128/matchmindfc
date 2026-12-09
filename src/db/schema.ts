@@ -113,6 +113,12 @@ export const matches = pgTable(
     sponsorId: uuid("sponsor_id").references(() => sponsors.id),
     roundId: uuid("round_id").references(() => rounds.id, { onDelete: "set null" }),
     resultVersion: integer("result_version").notNull().default(0),
+    /** football-data.org match id, filled in the first time auto results match this fixture. */
+    fdId: integer("fd_id"),
+    /** "auto" when the score came from football-data.org, "admin" when typed in by hand (auto never overwrites it). */
+    resultSource: text("result_source"),
+    finishedAt: ts("finished_at"),
+    syncedAt: ts("synced_at"),
   },
   (t) => [index("matches_kickoff_idx").on(t.kickoffAt), index("matches_round_idx").on(t.roundId)],
 );

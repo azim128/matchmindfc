@@ -87,7 +87,7 @@ Everything the admin panel does is also available as MCP tools, so you can run t
 
 - `MCP_TOKEN` (Vercel env, Sensitive) is the secret part of the URL. Anyone with the full URL has admin
   rights, so keep it private. To revoke it, set a new value in Vercel and redeploy.
-- Tools: `get_overview`, `get_traffic`, `list_matches`, `get_match`, `create_match`, `update_match`, `set_result`,
+- Tools: `get_overview`, `get_traffic`, `sync_results`, `list_matches`, `get_match`, `create_match`, `update_match`, `set_result`,
   `delete_match`, `list_batches`, `create_batch`, `update_batch`, `delete_batch`, `list_teams`, `create_team`,
   `update_team` (logo from a URL), `list_leagues`, `upsert_league`, `list_sponsors`, `upsert_sponsor`,
   `add_sponsor_slot`, `remove_sponsor_slot`, `list_prizes`, `upsert_prize`, `list_videos`,
@@ -96,3 +96,12 @@ Everything the admin panel does is also available as MCP tools, so you can run t
 - Writes reuse the admin server actions (`src/app/actions/admin.ts`), so validation, slugs, image upload
   and cache busting behave exactly like the panel. Code: `src/app/api/mcp/[token]/route.ts`,
   `src/lib/mcp/tools.ts`.
+
+
+## Auto results
+
+`src/lib/auto-results.ts` pulls scores from football-data.org (free tier, set `FOOTBALL_DATA_TOKEN` in Vercel).
+A match is checked every 10 minutes from kickoff until one hour after it finishes; the 90-minute score is used.
+Results typed in by the admin are never overwritten. The schedule is `.github/workflows/auto-results.yml`
+calling `/api/cron/results` (set `CRON_SECRET` in both Vercel and GitHub secrets to lock the endpoint; without it the
+endpoint is open but throttled). Admin → ফলাফল has an "এখনই ফলাফল আনো" button.
