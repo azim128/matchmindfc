@@ -226,7 +226,7 @@ export async function renderMatchCard(m: { home: CardTeam; away: CardTeam; compe
   return new ImageResponse(node, { width: 1200, height: 630, fonts: await fonts() });
 }
 
-export type RoundCardRow = { home: CardTeam; away: CardTeam; homeScore: number; awayScore: number; points: number | null };
+export type RoundCardRow = { home: CardTeam; away: CardTeam; homeScore: number | null; awayScore: number | null; points: number | null };
 export type RoundCardData = { title: string; playerName: string; rows: RoundCardRow[]; totalPoints: number | null; sponsor?: { name: string; logoUrl: string | null } | null };
 
 function SmallCrest({ t, size }: { t: CardTeam; size: number }) {
@@ -262,7 +262,7 @@ export async function renderRoundCard(data: RoundCardData, format: CardFormat, o
     <div style={{ width, height, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: vertical ? 72 : 40, background: `radial-gradient(circle at 50% 30%, #165a3d 0%, ${C.bg} 64%)`, fontFamily: "Hind, HindBn", color: C.text }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
         <div style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: 56 * s, fontWeight: 700, color: C.text, lineHeight: 1.1, textAlign: "center" }}>{data.title}</div>
-        <div style={{ display: "flex", fontSize: 32 * s, fontWeight: 700, color: C.accent, marginTop: 6 * s }}>{data.playerName}</div>
+        {data.playerName ? <div style={{ display: "flex", fontSize: 32 * s, fontWeight: 700, color: C.accent, marginTop: 6 * s }}>{data.playerName}</div> : null}
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap, padding: vertical ? "0 8px" : "0 60px" }}>
@@ -279,7 +279,7 @@ export async function renderRoundCard(data: RoundCardData, format: CardFormat, o
                 ) : (
                   <div key={j} style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "0 10px" }}>
                     <span style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: rowH * 0.46, fontWeight: 700, color: C.accent, lineHeight: 1 }}>
-                      {toBn(r.homeScore)}-{toBn(r.awayScore)}
+                      {r.homeScore === null ? "VS" : `${toBn(r.homeScore)}-${toBn(r.awayScore)}`}
                     </span>
                     {r.points !== null && (
                       <span style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: rowH * 0.17, fontWeight: 700, color: r.points ? C.accent : C.muted, marginTop: 6 }}>
@@ -297,7 +297,7 @@ export async function renderRoundCard(data: RoundCardData, format: CardFormat, o
               <SmallCrest t={r.home} size={crest} />
             </div>
             <div style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: rowH * (vertical ? 0.42 : 0.56), fontWeight: 700, color: C.accent, padding: vertical ? "0 14px" : "0 26px", lineHeight: 1 }}>
-              {toBn(r.homeScore)}-{toBn(r.awayScore)}
+              {r.homeScore === null ? "VS" : `${toBn(r.homeScore)}-${toBn(r.awayScore)}`}
             </div>
             <div style={{ display: "flex", flex: 1, alignItems: "center", gap: 14 }}>
               <SmallCrest t={r.away} size={crest} />
