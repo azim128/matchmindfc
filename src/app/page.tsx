@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronRight, Play } from "lucide-react";
+import { ChevronRight, Play, Trophy } from "lucide-react";
 import { bn, SOCIAL } from "@/lib/bn";
 import { toBn } from "@/lib/format";
 import {
   getFeaturedVideos,
   getLeaderboard,
+  getCurrentPrize,
   getMatchSponsor,
   getRecentResults,
   getSponsorForSlot,
@@ -63,7 +64,7 @@ function SectionTitle({ children, href, more }: { children: React.ReactNode; hre
 }
 
 async function Matches({ league }: { league?: string }) {
-  const [allMatches, allRounds, user] = await Promise.all([getUpcomingMatches(), getActiveRounds(), getCurrentUser()]);
+  const [allMatches, allRounds, user, prize] = await Promise.all([getUpcomingMatches(), getActiveRounds(), getCurrentUser(), getCurrentPrize("week").catch(() => null)]);
   const inLeague = (slug?: string | null) => !league || slug === league;
   const rounds = allRounds.filter((r) => !league || r.competition?.slug === league || r.matches.some((m) => m.competition.slug === league));
   const singles = allMatches.filter((m) => !m.roundId && inLeague(m.competition.slug));
@@ -86,6 +87,16 @@ async function Matches({ league }: { league?: string }) {
     <>
       <section>
         <p className="mb-1 text-sm text-muted">{user ? `স্বাগতম, ${user.name}` : "স্কোর মিলিয়ে পয়েন্ট জেতো, একদম ফ্রি"}</p>
+        {prize && !league && (
+          <Link href="/leaderboard" className="mb-4 flex items-center gap-3 rounded-2xl border border-accent/40 bg-gradient-to-br from-[#3b330c] to-surface px-4 py-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-bg"><Trophy size={22} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-accent">এই সপ্তাহে প্রথম হলে</span>
+              <span className="block font-display text-lg font-bold leading-tight">{prize.prize.titleBn}</span>
+            </span>
+            <span className="shrink-0 text-sm font-semibold text-accent">লিডারবোর্ড</span>
+          </Link>
+        )}
         <h1 className="mb-5 font-display text-[30px] font-extrabold leading-[1.05]">
           {heroRound ? "এই সপ্তাহের বড় ব্যাচ" : heroMatch ? "আজকের বড় ম্যাচ" : league ? "লিগের ম্যাচ" : "শিগগিরই নতুন ম্যাচ"}
         </h1>
