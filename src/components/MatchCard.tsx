@@ -22,7 +22,7 @@ export function toPanelMatch(m: MatchView) {
 
 /** Teams facing each other with the score, "live" or a plain versus mark between them. */
 export function MatchHeader({ m, big = false }: { m: MatchView; big?: boolean }) {
-  const size = big ? 64 : 46;
+  const size = big ? 64 : 40;
   const finished = m.status === "finished" && m.homeScore !== null;
   const name = `font-display font-bold leading-tight ${big ? "text-xl" : "text-[17px]"}`;
   return (
@@ -71,18 +71,18 @@ export function MatchCard({
 }) {
   return (
     <article className={`ticket overflow-visible ${featured ? "shadow-[0_24px_60px_-20px_rgba(0,0,0,.6)]" : ""}`}>
-      <Link href={`/match/${m.slug}`} className={`block rounded-t-[17px] px-4 pb-4 pt-3.5 ${featured ? "pitch-lines" : ""}`}>
+      <Link href={`/match/${m.slug}`} className={`block rounded-t-[17px] px-4 pt-3.5 ${featured ? "pitch-lines pb-4" : "pb-3"}`}>
         <div className="mb-3 flex items-center justify-between gap-2 text-[13px]">
           <span className="rounded-full border border-line bg-bg/40 px-2.5 py-0.5 font-semibold text-chalk">{m.competition.nameBn}</span>
           <span className="text-muted">{bnKickoff(m.kickoffAt)}</span>
         </div>
         <MatchHeader m={m} big={featured} />
         {m.status === "scheduled" && (
-          <Countdown kickoff={m.kickoffAt.toISOString()} className="mt-3 block text-center text-sm font-semibold text-accent" />
+          <Countdown kickoff={m.kickoffAt.toISOString()} className={`block text-center text-sm font-semibold text-accent ${featured ? "mt-3" : "mt-2"}`} />
         )}
       </Link>
       <div className="ticket-tear" aria-hidden="true" />
-      <div className="ticket-stub px-4 pb-4 pt-4">
+      <div className={`ticket-stub px-4 pb-4 ${featured ? "pt-4" : "pt-3.5"}`}>
         <PredictPanel match={toPanelMatch(m)} prediction={prediction} player={player} compact={!featured} />
         {sponsor && (
           <div className="mt-3 border-t border-line/60 pt-2.5">

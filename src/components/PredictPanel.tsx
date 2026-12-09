@@ -23,6 +23,23 @@ export type PanelMatch = {
 
 export type PanelPrediction = { id: string; homeScore: number; awayScore: number; points: number | null } | null;
 
+function CompactStepper({ value, onChange, label }: { value: number; onChange: (v: number) => void; label: string }) {
+  const btn = "flex h-11 w-10 items-center justify-center rounded-xl border border-line bg-surface-2 text-chalk active:scale-95 disabled:opacity-35";
+  return (
+    <div className="flex items-center gap-1.5">
+      <button type="button" aria-label={`${label} −`} onClick={() => onChange(Math.max(0, value - 1))} disabled={value === 0} className={btn}>
+        <Minus size={18} strokeWidth={2.6} />
+      </button>
+      <span className="scoreboard flex h-12 w-11 items-center justify-center text-[30px] leading-none" aria-live="polite">
+        {toBn(value)}
+      </span>
+      <button type="button" aria-label={`${label} +`} onClick={() => onChange(Math.min(20, value + 1))} className={btn}>
+        <Plus size={18} strokeWidth={2.6} />
+      </button>
+    </div>
+  );
+}
+
 function Stepper({ value, onChange, label }: { value: number; onChange: (v: number) => void; label: string }) {
   return (
     <div className="flex flex-col items-center gap-2">
@@ -212,12 +229,23 @@ export function PredictPanel({
 
   return (
     <div>
-      <div className={`flex items-center justify-center ${compact ? "gap-5" : "gap-8"}`}>
-        <Stepper value={home} onChange={setHome} label={match.homeName} />
-        <span className="font-display text-4xl font-bold text-line">:</span>
-        <Stepper value={away} onChange={setAway} label={match.awayName} />
-      </div>
-      <button className="btn btn-primary mt-5 w-full font-display text-xl" onClick={() => setStep(player ? "confirm" : "guest")}>
+      {compact ? (
+        <div className="flex items-center justify-between gap-1">
+          <CompactStepper value={home} onChange={setHome} label={match.homeName} />
+          <span className="font-display text-2xl font-bold text-line">:</span>
+          <CompactStepper value={away} onChange={setAway} label={match.awayName} />
+        </div>
+      ) : (
+        <div className="flex items-center justify-center gap-8">
+          <Stepper value={home} onChange={setHome} label={match.homeName} />
+          <span className="font-display text-4xl font-bold text-line">:</span>
+          <Stepper value={away} onChange={setAway} label={match.awayName} />
+        </div>
+      )}
+      <button
+        className={`btn btn-primary w-full font-display ${compact ? "mt-3.5 text-lg" : "mt-5 text-xl"}`}
+        onClick={() => setStep(player ? "confirm" : "guest")}
+      >
         {bn.predict.cta}
       </button>
       {err && step === "pick" && <p className="mt-2 text-center text-sm text-danger">{err}</p>}
