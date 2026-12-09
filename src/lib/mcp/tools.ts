@@ -180,6 +180,25 @@ export function registerTools(server: McpServer) {
     return { site: siteUrl(), ...r.rows[0], results_waiting: pending.map((m) => ({ id: m.id, match: m.match, kickoff: m.kickoff })) };
   }, { readOnly: true });
 
+  tool(
+    "get_traffic",
+    "Where visitors come from (Facebook, YouTube, Instagram, WhatsApp, Google, direct...): visits in the last N days (one per browser session), plus new players and predictions by each player's first-touch source.",
+    z.object({ days: z.number().int().min(1).max(365).optional() }),
+    async ({ days = 7 }) => {
+      const since = new Date(Date.now() - days * 86400_000);
+      const visits = await db.execute<{ source: string; visits: number }>(sql`
+        select coalesce(platform, 'direct') as source, count(*)::int as visits from events where type = 'visit' and created_at >= ${since} group by 1 order by 2 desc`);
+      const players = await db.execute<{ source: string; players: number; predictions: number }>(sql`
+        select coalesce(u.ref_src, 'direct') as source, count(distinct u.id)::int as players, count(p.id)::int as predictions
+          from users u left join predictions p on p.user_id = u.id and p.created_at >= ${since}
+         where u.role <> 'admin' and u.created_at >= ${since} group by 1 order by 2 desc`);
+      const byDay = await db.execute<{ day: string; visits: number }>(sql`
+        select to_char(created_at at time zone 'Asia/Dhaka', 'YYYY-MM-DD') as day, count(*)::int as visits from events where type = 'visit' and created_at >= ${since} group by 1 order by 1`);
+      return { days, visits_by_source: visits.rows, new_players_by_source: players.rows, visits_by_day: byDay.rows, tracking_links: ["?src=facebook", "?src=youtube", "?src=instagram"].map((q) => `${siteUrl()}/${q}`) };
+    },
+    { readOnly: true },
+  );
+
   tool("list_leagues", "All leagues (competitions) with their slugs, used when creating matches and batches.", z.object({}), async () =>
     (await db.select().from(competitions).orderBy(asc(competitions.nameEn))).map((c) => ({ id: c.id, slug: c.slug, name_en: c.nameEn, name_bn: c.nameBn, has_logo: !!c.logoUrl })),
   { readOnly: true });

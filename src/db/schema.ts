@@ -21,7 +21,7 @@ export const matchStatusEnum = pgEnum("match_status", ["scheduled", "live", "fin
 export const slotEnum = pgEnum("sponsor_slot", ["header", "match", "share_card", "prize", "post_predict"]);
 export const periodEnum = pgEnum("period_type", ["week", "month"]);
 export const platformEnum = pgEnum("video_platform", ["youtube", "facebook"]);
-export const eventTypeEnum = pgEnum("event_type", ["share", "sponsor_impression", "sponsor_click", "video_click"]);
+export const eventTypeEnum = pgEnum("event_type", ["share", "sponsor_impression", "sponsor_click", "video_click", "visit"]);
 
 /**
  * App users. Two kinds:

@@ -87,7 +87,7 @@ Everything the admin panel does is also available as MCP tools, so you can run t
 
 - `MCP_TOKEN` (Vercel env, Sensitive) is the secret part of the URL. Anyone with the full URL has admin
   rights, so keep it private. To revoke it, set a new value in Vercel and redeploy.
-- Tools: `get_overview`, `list_matches`, `get_match`, `create_match`, `update_match`, `set_result`,
+- Tools: `get_overview`, `get_traffic`, `list_matches`, `get_match`, `create_match`, `update_match`, `set_result`,
   `delete_match`, `list_batches`, `create_batch`, `update_batch`, `delete_batch`, `list_teams`, `create_team`,
   `update_team` (logo from a URL), `list_leagues`, `upsert_league`, `list_sponsors`, `upsert_sponsor`,
   `add_sponsor_slot`, `remove_sponsor_slot`, `list_prizes`, `upsert_prize`, `list_videos`,

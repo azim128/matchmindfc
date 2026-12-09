@@ -5,7 +5,7 @@ import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { guestUserIdFromCookie } from "@/lib/session";
 
 const schema = z.object({
-  type: z.enum(["share", "sponsor_impression", "sponsor_click", "video_click"]),
+  type: z.enum(["share", "sponsor_impression", "sponsor_click", "video_click", "visit"]),
   matchId: z.string().uuid().optional(),
   sponsorId: z.string().uuid().optional(),
   platform: z.string().max(20).optional(),
