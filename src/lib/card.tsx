@@ -249,30 +249,59 @@ export async function renderRoundCard(data: RoundCardData, format: CardFormat, o
   const rows = data.rows.slice(0, maxRows);
   const more = data.rows.length - rows.length;
   const s = format === "story" ? 1.35 : format === "square" ? 1.05 : 1;
-  const rowH = (format === "og" ? 84 : 112) * (format === "story" ? 1.1 : 1);
+  // Rows grow to fill the space when the batch is short, capped so one match doesn't look huge.
+  const room = format === "og" ? 330 : format === "square" ? 620 : 1150;
+  const gap = format === "og" ? 10 : 16;
+  const rowH = Math.min(format === "og" ? 104 : format === "square" ? 170 : 300, Math.floor((room - gap * (rows.length - 1)) / Math.max(rows.length, 1)));
   const crest = Math.round(rowH * 0.56);
-  const nameSize = Math.round(rowH * 0.27);
+  const nameSize = Math.round(rowH * (vertical ? 0.24 : 0.27));
+  // Long club names shrink instead of wrapping onto two lines.
+  const fit = (n: string) => Math.round(nameSize * Math.min(1, (vertical ? 11 : 15) / n.length));
 
   const node = (
     <div style={{ width, height, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: vertical ? 72 : 40, background: `radial-gradient(circle at 50% 30%, #165a3d 0%, ${C.bg} 64%)`, fontFamily: "Hind, HindBn", color: C.text }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-        <div style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: 46 * s, fontWeight: 700, color: C.text, lineHeight: 1.1, textAlign: "center" }}>{data.title}</div>
-        <div style={{ display: "flex", fontSize: 28 * s, fontWeight: 700, color: C.accent, marginTop: 6 * s }}>{data.playerName}</div>
+        <div style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: 56 * s, fontWeight: 700, color: C.text, lineHeight: 1.1, textAlign: "center" }}>{data.title}</div>
+        <div style={{ display: "flex", fontSize: 32 * s, fontWeight: 700, color: C.accent, marginTop: 6 * s }}>{data.playerName}</div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: format === "og" ? 10 : 16, padding: vertical ? "0 8px" : "0 60px" }}>
-        {rows.map((r, i) => (
+      <div style={{ display: "flex", flexDirection: "column", gap, padding: vertical ? "0 8px" : "0 60px" }}>
+        {rows.map((r, i) =>
+          vertical ? (
+            // Portrait: crest above each club name, score in the middle, so long names never collide.
+            <div key={i} style={{ display: "flex", alignItems: "center", height: rowH, padding: "0 18px", background: "rgba(4,23,15,.55)", border: "2px solid #1f5a42", borderRadius: 24 }}>
+              {[r.home, null, r.away].map((t, j) =>
+                t ? (
+                  <div key={j} style={{ display: "flex", flex: 1, flexDirection: "column", alignItems: "center", gap: 8 }}>
+                    <SmallCrest t={t} size={Math.round(rowH * 0.42)} />
+                    <span style={{ display: "flex", fontSize: Math.round(rowH * 0.17 * Math.min(1, 14 / t.nameEn.length)), fontWeight: 700, whiteSpace: "nowrap" }}>{t.nameEn}</span>
+                  </div>
+                ) : (
+                  <div key={j} style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "0 10px" }}>
+                    <span style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: rowH * 0.46, fontWeight: 700, color: C.accent, lineHeight: 1 }}>
+                      {toBn(r.homeScore)}-{toBn(r.awayScore)}
+                    </span>
+                    {r.points !== null && (
+                      <span style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: rowH * 0.17, fontWeight: 700, color: r.points ? C.accent : C.muted, marginTop: 6 }}>
+                        {r.points ? `+${toBn(r.points)}` : "০"}
+                      </span>
+                    )}
+                  </div>
+                ),
+              )}
+            </div>
+          ) : (
           <div key={i} style={{ display: "flex", alignItems: "center", height: rowH, padding: "0 20px", background: "rgba(4,23,15,.55)", border: "2px solid #1f5a42", borderRadius: 20 }}>
             <div style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "flex-end", gap: 14 }}>
-              <span style={{ display: "flex", fontSize: nameSize, fontWeight: 700, textAlign: "right" }}>{r.home.nameEn}</span>
+              <span style={{ display: "flex", fontSize: fit(r.home.nameEn), fontWeight: 700, whiteSpace: "nowrap" }}>{r.home.nameEn}</span>
               <SmallCrest t={r.home} size={crest} />
             </div>
-            <div style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: rowH * 0.56, fontWeight: 700, color: C.accent, padding: "0 26px", lineHeight: 1 }}>
+            <div style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: rowH * (vertical ? 0.42 : 0.56), fontWeight: 700, color: C.accent, padding: vertical ? "0 14px" : "0 26px", lineHeight: 1 }}>
               {toBn(r.homeScore)}-{toBn(r.awayScore)}
             </div>
             <div style={{ display: "flex", flex: 1, alignItems: "center", gap: 14 }}>
               <SmallCrest t={r.away} size={crest} />
-              <span style={{ display: "flex", fontSize: nameSize, fontWeight: 700 }}>{r.away.nameEn}</span>
+              <span style={{ display: "flex", fontSize: fit(r.away.nameEn), fontWeight: 700, whiteSpace: "nowrap" }}>{r.away.nameEn}</span>
             </div>
             {data.totalPoints !== null && (
               <div style={{ display: "flex", width: rowH * 0.9, justifyContent: "flex-end", fontFamily: "Anek, AnekBn", fontSize: rowH * 0.36, fontWeight: 700, color: r.points ? C.accent : C.muted }}>
@@ -280,7 +309,8 @@ export async function renderRoundCard(data: RoundCardData, format: CardFormat, o
               </div>
             )}
           </div>
-        ))}
+        )
+        )}
         {more > 0 && <div style={{ display: "flex", justifyContent: "center", fontSize: 26 * s, color: C.muted }}>+{toBn(more)} more</div>}
       </div>
 
