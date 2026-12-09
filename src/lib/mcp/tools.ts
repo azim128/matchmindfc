@@ -404,6 +404,15 @@ export function registerTools(server: McpServer) {
     },
   );
 
+  tool("delete_batch", "Delete a batch. Its matches and predictions stay; they just become standalone matches.", z.object({ batch: z.string() }), async ({ batch: ref }) => {
+    const r = await round(ref);
+    await db.update(matches).set({ roundId: null }).where(eq(matches.roundId, r.id));
+    await db.delete(rounds).where(eq(rounds.id, r.id));
+    const { revalidateTag } = await import("next/cache");
+    revalidateTag("matches", { expire: 0 });
+    return `Deleted batch ${r.slug}`;
+  }, { destructive: true });
+
   // ===================== Teams & leagues =====================
 
   const teamFields = {
