@@ -1,0 +1,30 @@
+import { setResult } from "@/app/actions/admin";
+import { ActionForm } from "@/components/admin/ActionForm";
+import { bnKickoff, toBn } from "@/lib/format";
+import { getAllMatchesAdmin } from "@/lib/queries";
+
+export default async function AdminResults() {
+  const all = await getAllMatchesAdmin();
+  const started = all.filter((m) => m.kickoffAt <= new Date() && m.status !== "postponed");
+  return (
+    <div className="space-y-4">
+      <h1 className="text-xl font-bold">ফলাফল</h1>
+      <p className="text-sm text-muted">শুধু ৯০ মিনিট + ইনজুরি টাইমের স্কোর। ভুল হলে ঠিক করে আবার সেভ করো, সব পয়েন্ট নতুন করে হিসাব হবে।</p>
+      {!started.length && <p className="card p-4 text-center text-muted">এখনো কোনো ম্যাচ শুরু হয়নি</p>}
+      {started.map((m) => (
+        <ActionForm key={m.id} action={setResult} submit={m.status === "finished" ? "ফলাফল ঠিক করো" : "ফলাফল সেভ করো"}>
+          <input type="hidden" name="matchId" value={m.id} />
+          <p className="text-xs text-muted">{m.competition.nameBn} · {bnKickoff(m.kickoffAt)}</p>
+          <div className="flex items-center gap-2">
+            <span className="flex-1 text-right font-semibold">{m.home.nameEn}</span>
+            <input name="home" type="number" min={0} max={20} inputMode="numeric" defaultValue={m.homeScore ?? ""} className="input w-16 text-center" required />
+            <span>-</span>
+            <input name="away" type="number" min={0} max={20} inputMode="numeric" defaultValue={m.awayScore ?? ""} className="input w-16 text-center" required />
+            <span className="flex-1 font-semibold">{m.away.nameEn}</span>
+          </div>
+          {m.status === "finished" && <p className="text-xs text-accent">বর্তমান ফল: {toBn(m.homeScore)}-{toBn(m.awayScore)}</p>}
+        </ActionForm>
+      ))}
+    </div>
+  );
+}

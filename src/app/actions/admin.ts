@@ -1,0 +1,291 @@
+"use server";
+
+import { eq } from "drizzle-orm";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { z } from "zod";
+import { db } from "@/db";
+import { competitions, featuredVideos, matches, prizes, sponsorPlacements, sponsors, teams, users } from "@/db/schema";
+import { draftMatchPreview } from "@/lib/ai";
+import { bnKickoff } from "@/lib/format";
+import { getMatchById } from "@/lib/queries";
+import { setResultCore } from "@/lib/results";
+import { requireAdmin } from "@/lib/session";
+import { uploadImage } from "@/lib/storage";
+
+type R = { ok: boolean; error?: string | null; message?: string };
+
+const str = (f: FormData, k: string) => {
+  const v = f.get(k);
+  return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+};
+const bool = (f: FormData, k: string) => f.get(k) === "on" || f.get(k) === "true";
+
+async function guard(): Promise<R | null> {
+  try {
+    await requireAdmin();
+    return null;
+  } catch {
+    return { ok: false, error: "শুধু অ্যাডমিন" };
+  }
+}
+
+async function maybeUpload(f: FormData, key: string, folder: string) {
+  const file = f.get(key);
+  if (file instanceof File && file.size > 0) return uploadImage(file, folder);
+  return null;
+}
+
+/** Dhaka local "YYYY-MM-DDTHH:mm" from <input type=datetime-local> → UTC Date. */
+function dhakaLocalToUtc(v: string) {
+  const d = new Date(`${v}:00+06:00`);
+  if (Number.isNaN(d.getTime())) throw new Error("bad date");
+  return d;
+}
+
+function bust() {
+  revalidateTag("matches", "max");
+  revalidateTag("leaderboard", "max");
+}
+
+// ---------- Matches ----------
+
+const matchSchema = z.object({
+  competitionId: z.string().uuid(),
+  homeTeamId: z.string().uuid(),
+  awayTeamId: z.string().uuid(),
+  kickoff: z.string().min(10),
+});
+
+export async function upsertMatch(_p: unknown, f: FormData): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  const parsed = matchSchema.safeParse({
+    competitionId: str(f, "competitionId"),
+    homeTeamId: str(f, "homeTeamId"),
+    awayTeamId: str(f, "awayTeamId"),
+    kickoff: str(f, "kickoff"),
+  });
+  if (!parsed.success) return { ok: false, error: "লিগ, দুই দল আর কিকঅফ দাও" };
+  if (parsed.data.homeTeamId === parsed.data.awayTeamId) return { ok: false, error: "দুই দল আলাদা হতে হবে" };
+  const kickoffAt = dhakaLocalToUtc(parsed.data.kickoff);
+  const [h, a] = await Promise.all([
+    db.query.teams.findFirst({ where: eq(teams.id, parsed.data.homeTeamId) }),
+    db.query.teams.findFirst({ where: eq(teams.id, parsed.data.awayTeamId) }),
+  ]);
+  const values = {
+    competitionId: parsed.data.competitionId,
+    homeTeamId: parsed.data.homeTeamId,
+    awayTeamId: parsed.data.awayTeamId,
+    kickoffAt,
+    isFeatured: bool(f, "isFeatured"),
+    videoUrl: str(f, "videoUrl"),
+    previewBn: str(f, "previewBn"),
+    sponsorId: str(f, "sponsorId"),
+    status: (str(f, "status") as "scheduled" | "postponed" | "live" | null) ?? "scheduled",
+  };
+  const id = str(f, "id");
+  if (id) {
+    await db.update(matches).set(values).where(eq(matches.id, id));
+  } else {
+    const base = `${h!.shortName}-vs-${a!.shortName}-${kickoffAt.toISOString().slice(0, 10)}`.toLowerCase().replace(/[^a-z0-9-]/g, "");
+    await db.insert(matches).values({ ...values, slug: base }).onConflictDoUpdate({ target: matches.slug, set: values });
+  }
+  bust();
+  revalidatePath("/admin/matches");
+  return { ok: true, message: "সেভ হয়েছে" };
+}
+
+/**
+ * Set the final score and (re)calculate every prediction's points in one transaction.
+ * Idempotent: running it again with corrected scores recalculates everything.
+ */
+export async function setResult(_p: unknown, f: FormData): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  const parsed = z
+    .object({ matchId: z.string().uuid(), home: z.coerce.number().int().min(0).max(20), away: z.coerce.number().int().min(0).max(20) })
+    .safeParse({ matchId: str(f, "matchId"), home: str(f, "home"), away: str(f, "away") });
+  if (!parsed.success) return { ok: false, error: "স্কোর ০-২০ এর মধ্যে দাও" };
+  const { matchId, home, away } = parsed.data;
+  const updated = await setResultCore(matchId, home, away);
+  bust();
+  revalidatePath("/admin/results");
+  return { ok: true, message: `ফলাফল সেভ, ${updated}টা প্রেডিকশনের পয়েন্ট হিসাব হয়েছে` };
+}
+
+export async function draftPreview(matchId: string): Promise<R & { text?: string }> {
+  const g = await guard();
+  if (g) return g;
+  const m = await getMatchById(matchId);
+  if (!m) return { ok: false, error: "ম্যাচ পাওয়া যায়নি" };
+  try {
+    const text = await draftMatchPreview({
+      home: m.home.nameBn,
+      away: m.away.nameBn,
+      competition: m.competition.nameBn,
+      kickoff: bnKickoff(m.kickoffAt),
+    });
+    await db.update(matches).set({ previewBn: text }).where(eq(matches.id, matchId));
+    revalidateTag("matches", "max");
+    return { ok: true, text };
+  } catch (e) {
+    return { ok: false, error: `AI কাজ করেনি: ${(e as Error).message}` };
+  }
+}
+
+// ---------- Teams & competitions ----------
+
+export async function upsertTeam(_p: unknown, f: FormData): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  const nameEn = str(f, "nameEn"), nameBn = str(f, "nameBn"), shortName = str(f, "shortName");
+  if (!nameEn || !nameBn || !shortName) return { ok: false, error: "সব নাম দাও" };
+  try {
+    const logoUrl = (await maybeUpload(f, "logo", "teams")) ?? str(f, "logoUrl");
+    const values = { nameEn, nameBn, shortName: shortName.toUpperCase().slice(0, 4), color: str(f, "color") ?? "#22C55E", ...(logoUrl ? { logoUrl } : {}) };
+    const id = str(f, "id");
+    if (id) await db.update(teams).set(values).where(eq(teams.id, id));
+    else await db.insert(teams).values(values);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  revalidateTag("teams", "max");
+  revalidateTag("matches", "max");
+  revalidatePath("/admin/teams");
+  return { ok: true, message: "সেভ হয়েছে" };
+}
+
+export async function upsertCompetition(_p: unknown, f: FormData): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  const nameEn = str(f, "nameEn"), nameBn = str(f, "nameBn"), slug = str(f, "slug");
+  if (!nameEn || !nameBn || !slug) return { ok: false, error: "সব ঘর পূরণ করো" };
+  try {
+    const logoUrl = (await maybeUpload(f, "logo", "competitions")) ?? str(f, "logoUrl");
+    const values = { nameEn, nameBn, slug: slug.toLowerCase(), ...(logoUrl ? { logoUrl } : {}) };
+    const id = str(f, "id");
+    if (id) await db.update(competitions).set(values).where(eq(competitions.id, id));
+    else await db.insert(competitions).values(values);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  revalidateTag("teams", "max");
+  revalidatePath("/admin/teams");
+  return { ok: true, message: "সেভ হয়েছে" };
+}
+
+// ---------- Sponsors ----------
+
+export async function upsertSponsor(_p: unknown, f: FormData): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  const name = str(f, "name");
+  if (!name) return { ok: false, error: "ব্র্যান্ডের নাম দাও" };
+  try {
+    const logoUrl = (await maybeUpload(f, "logo", "sponsors")) ?? str(f, "logoUrl");
+    const from = str(f, "activeFrom"), to = str(f, "activeTo");
+    const values = {
+      name,
+      linkUrl: str(f, "linkUrl"),
+      taglineBn: str(f, "taglineBn"),
+      isActive: bool(f, "isActive"),
+      activeFrom: from ? dhakaLocalToUtc(`${from}T00:00`) : null,
+      activeTo: to ? dhakaLocalToUtc(`${to}T23:59`) : null,
+      ...(logoUrl ? { logoUrl } : {}),
+    };
+    const id = str(f, "id");
+    if (id) await db.update(sponsors).set(values).where(eq(sponsors.id, id));
+    else await db.insert(sponsors).values(values);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  revalidatePath("/admin/sponsors");
+  return { ok: true, message: "সেভ হয়েছে" };
+}
+
+export async function upsertPlacement(_p: unknown, f: FormData): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  const sponsorId = str(f, "sponsorId"), slot = str(f, "slot");
+  if (!sponsorId || !slot) return { ok: false, error: "স্পনসর আর স্লট বাছো" };
+  await db.insert(sponsorPlacements).values({
+    sponsorId,
+    slot: slot as "header",
+    matchId: str(f, "matchId"),
+    priority: Number(str(f, "priority") ?? 0),
+  });
+  revalidatePath("/admin/sponsors");
+  return { ok: true, message: "স্লট যোগ হয়েছে" };
+}
+
+export async function deletePlacement(id: string): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  await db.delete(sponsorPlacements).where(eq(sponsorPlacements.id, id));
+  revalidatePath("/admin/sponsors");
+  return { ok: true };
+}
+
+// ---------- Prizes ----------
+
+export async function upsertPrize(_p: unknown, f: FormData): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  const titleBn = str(f, "titleBn"), periodStart = str(f, "periodStart"), periodType = str(f, "periodType");
+  if (!titleBn || !periodStart || !periodType) return { ok: false, error: "শিরোনাম, ধরন আর শুরুর তারিখ দাও" };
+  try {
+    const imageUrl = (await maybeUpload(f, "image", "prizes")) ?? str(f, "imageUrl");
+    const values = {
+      titleBn,
+      periodStart,
+      periodType: periodType as "week" | "month",
+      descriptionBn: str(f, "descriptionBn"),
+      sponsorId: str(f, "sponsorId"),
+      winnerUserId: str(f, "winnerUserId"),
+      ...(imageUrl ? { imageUrl } : {}),
+    };
+    const id = str(f, "id");
+    if (id) await db.update(prizes).set(values).where(eq(prizes.id, id));
+    else await db.insert(prizes).values(values);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  revalidatePath("/admin/prizes");
+  revalidatePath("/leaderboard");
+  return { ok: true, message: "সেভ হয়েছে" };
+}
+
+// ---------- Videos ----------
+
+export async function upsertVideo(_p: unknown, f: FormData): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  const url = str(f, "url"), titleBn = str(f, "titleBn");
+  if (!url || !titleBn) return { ok: false, error: "লিংক আর শিরোনাম দাও" };
+  const platform = /facebook\.com|fb\.watch/.test(url) ? "facebook" : "youtube";
+  const values = {
+    url,
+    titleBn,
+    platform: platform as "youtube" | "facebook",
+    thumbnailUrl: str(f, "thumbnailUrl"),
+    sortOrder: Number(str(f, "sortOrder") ?? 0),
+    isActive: bool(f, "isActive"),
+  };
+  const id = str(f, "id");
+  if (id) await db.update(featuredVideos).set(values).where(eq(featuredVideos.id, id));
+  else await db.insert(featuredVideos).values(values);
+  revalidateTag("videos", "max");
+  revalidatePath("/admin/videos");
+  return { ok: true, message: "সেভ হয়েছে" };
+}
+
+// ---------- Users ----------
+
+export async function setBan(userId: string, banned: boolean): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  await db.update(users).set({ isBanned: banned }).where(eq(users.id, userId));
+  revalidateTag("leaderboard", "max");
+  revalidatePath("/admin/users");
+  return { ok: true };
+}

@@ -1,0 +1,69 @@
+# MatchMind Predictor
+
+Free, mobile-first Bangla football score-prediction app for MatchMind FC fans. Predict scores, earn points, share a card to Facebook, WhatsApp, Messenger or Instagram. Free to play: no betting, no entry fees.
+
+**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Drizzle ORM + node-postgres · Neon (Postgres, Auth, Object Storage, AI Gateway, Functions, Realtime) · Vercel.
+
+## Neon services
+
+| Service | Declared in `neon.ts` | Used for | Code |
+| --- | --- | --- | --- |
+| Postgres | always | All app data (11 tables) | `src/db/*`, `drizzle/` |
+| Auth (Managed Better Auth) | `auth: true` | Email/password accounts, Google later, password reset by emailed code | `src/lib/auth/*`, `src/app/api/auth/[...path]`, `src/proxy.ts` |
+| Object Storage | `buckets.media` (public_read) | Team, league, sponsor and prize images uploaded from `/admin` | `src/lib/storage.ts` |
+| AI Gateway | `aiGateway: true` | "AI প্রিভিউ" button in `/admin/matches`: drafts a short Bangla match preview | `src/lib/ai.ts` |
+| Functions | `functions.stats` | Public stats API (players, predictions, shares) for `/matchmind` and the media kit | `functions/stats.ts`, `src/lib/stats.ts` |
+| Realtime (beta) | `preview.realtime` | Live "সবার প্রেডিকশন" split on the match page | `src/lib/realtime.ts`, `src/components/LiveSplit.tsx` |
+
+Guest players (name + Bangladeshi mobile number, no password) are the default. They're stored in `users` with `is_guest = true` and remembered on the phone through a signed `guest_token` cookie. Signing up later with the same number moves their predictions and points into the account.
+
+## Setup
+
+```bash
+npm install
+npm i -g neon@latest          # or use npx neon@latest
+neon login                    # or set NEON_API_KEY
+neon deploy                   # provisions neon.ts services and writes .env.local
+```
+
+Then add the app's own settings to `.env.local`:
+
+```bash
+NEON_AUTH_COOKIE_SECRET=$(openssl rand -base64 32)   # 32+ chars
+APP_SECRET=$(openssl rand -base64 32)                # signs guest cookies
+ADMIN_EMAILS=you@example.com                          # comma-separated
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+# optional
+NEXT_PUBLIC_YOUTUBE_URL=https://www.youtube.com/@...
+NEXT_PUBLIC_FACEBOOK_URL=https://www.facebook.com/...
+NEXT_PUBLIC_CONTACT_WHATSAPP=8801XXXXXXXXX
+NEXT_PUBLIC_CONTACT_EMAIL=you@example.com
+NEXT_PUBLIC_GOOGLE_LOGIN=1     # only after Google OAuth is configured in Neon Auth
+AI_MODEL=claude-haiku-4-5      # any model enabled on the branch's AI Gateway
+```
+
+Database:
+
+```bash
+npm run db:migrate   # applies drizzle/ migrations (uses DATABASE_URL_UNPOOLED)
+npm run db:seed      # 5 competitions + 28 clubs (no logos; upload them in /admin/teams)
+npm run dev
+```
+
+Sign up with an email listed in `ADMIN_EMAILS` to get `/admin`.
+
+## Scoring
+
+5 = exact score · 3 = right winner/draw and goal difference · 2 = right outcome · 0 = wrong. 90 minutes plus stoppage time only. Ties on the leaderboard: more exact scores, then more matches predicted, then earlier sign-up. Weeks start Friday 06:00 Dhaka time. `setResult` recalculates every prediction for a match in one transaction, so correcting a score is safe.
+
+Predictions lock on the database clock (`now() < kickoff_at` inside the insert) and `UNIQUE(user_id, match_id)` blocks duplicates.
+
+## Share cards
+
+`/p/[id]/og` (1200×630 link preview), `/api/card/[id]?format=story|square` (downloads). `/api/card/sample` renders demo data.
+
+Satori can't shape Bangla conjuncts, so cards only print digits (Bangla digits are single glyphs), English team names and Latin usernames. Fixed Bangla lines are PNGs in `assets/card-text/`, rendered with real text shaping by `scripts/render-card-text.py` (Playwright + Chrome). Re-run it after changing those lines.
+
+## Deploying to Vercel
+
+Put the Vercel project in the same region as the Neon project. Add every variable from `.env.local` to the Vercel project, set `NEXT_PUBLIC_SITE_URL` to the production URL, and add that origin as a Neon Auth trusted domain (`neon neon-auth domain add https://…`) and to `preview.realtime.allowedOrigins` in `neon.ts`, then `neon deploy`.

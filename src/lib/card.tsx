@@ -1,0 +1,223 @@
+import "server-only";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { ImageResponse } from "next/og";
+import { toBn } from "@/lib/format";
+
+// Share cards rendered with next/og (Satori). Satori can't shape Bangla conjuncts, so:
+//  - variable text on the card is digits (Bangla digits are single glyphs), English team names and usernames
+//  - fixed Bangla lines are pre-rendered PNGs (scripts/render-card-text.py, real shaping in Chrome)
+
+const ASSETS = path.join(process.cwd(), "assets");
+
+type Font = { name: string; data: ArrayBuffer; weight: 400 | 600 | 700; style: "normal" };
+let fontCache: Font[] | null = null;
+async function fonts(): Promise<Font[]> {
+  if (fontCache) return fontCache;
+  const load = async (f: string) => {
+    const b = await readFile(path.join(ASSETS, "fonts", f));
+    return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+  };
+  fontCache = await Promise.all(
+    ([400, 600, 700] as const).flatMap((w) => [
+      load(`hind-siliguri-latin-${w}-normal.woff`).then((data) => ({ name: "Hind", data, weight: w, style: "normal" as const })),
+      load(`hind-siliguri-bengali-${w}-normal.woff`).then((data) => ({ name: "HindBn", data, weight: w, style: "normal" as const })),
+    ]),
+  );
+  return fontCache;
+}
+
+const imgCache = new Map<string, { src: string; w: number; h: number }>();
+async function textImg(key: string) {
+  const hit = imgCache.get(key);
+  if (hit) return hit;
+  const buf = await readFile(path.join(ASSETS, "card-text", `${key}.png`));
+  // PNG width/height live at bytes 16..24 of the IHDR chunk.
+  const w = buf.readUInt32BE(16) / 2;
+  const h = buf.readUInt32BE(20) / 2;
+  const v = { src: `data:image/png;base64,${buf.toString("base64")}`, w, h };
+  imgCache.set(key, v);
+  return v;
+}
+
+async function logoData() {
+  const svg = await readFile(path.join(process.cwd(), "public", "logo.svg"));
+  return `data:image/svg+xml;base64,${svg.toString("base64")}`;
+}
+
+export type CardTeam = { nameEn: string; shortName: string; color: string; logoUrl: string | null };
+export type CardData = {
+  home: CardTeam;
+  away: CardTeam;
+  homeScore: number;
+  awayScore: number;
+  playerName: string;
+  competition: string;
+  kickoffAt: Date;
+  points: number | null; // null until the match is finished
+  sponsor?: { name: string; logoUrl: string | null } | null;
+};
+
+export type CardFormat = "og" | "story" | "square";
+export const CARD_SIZES: Record<CardFormat, { width: number; height: number }> = {
+  og: { width: 1200, height: 630 },
+  story: { width: 1080, height: 1920 },
+  square: { width: 1080, height: 1080 },
+};
+
+const C = { bg: "#0B1220", surface: "#131C2E", primary: "#22C55E", accent: "#FACC15", danger: "#EF4444", text: "#F8FAFC", muted: "#94A3B8" };
+
+/** Latin-only names render fine; anything else falls back to a safe label. */
+export function safeName(name: string, username: string) {
+  return /^[\p{Script=Latin}0-9 .'_-]+$/u.test(name) ? name.slice(0, 24) : `@${username}`;
+}
+
+/** "Tue 15 Dec, 1:00 am (BD)"; after-midnight kickoffs add "· Mon night" so the day is clear. */
+function englishKickoff(d: Date) {
+  const base = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).format(d);
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", hour: "numeric", hour12: false }).format(d)) % 24;
+  if (hour < 4) {
+    const prev = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", weekday: "short" }).format(new Date(d.getTime() - 6 * 3600_000));
+    return `${base} (BD) · ${prev} night`;
+  }
+  return `${base} (BD)`;
+}
+
+function Team({ t, size }: { t: CardTeam; size: number }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: size * 2.6 }}>
+      {t.logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={t.logoUrl} width={size} height={size} style={{ objectFit: "contain" }} alt="" />
+      ) : (
+        <div style={{ display: "flex", width: size, height: size, borderRadius: size, background: t.color, alignItems: "center", justifyContent: "center", color: "white", fontSize: size * 0.32, fontWeight: 700 }}>
+          {t.shortName}
+        </div>
+      )}
+      <div style={{ display: "flex", marginTop: size * 0.18, fontSize: size * 0.3, fontWeight: 700, color: C.text, textAlign: "center", justifyContent: "center" }}>{t.nameEn}</div>
+    </div>
+  );
+}
+
+function Img({ i, scale = 1 }: { i: { src: string; w: number; h: number }; scale?: number }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={i.src} width={i.w * scale} height={i.h * scale} alt="" />;
+}
+
+export async function renderCard(data: CardData, format: CardFormat, opts: { headers?: Record<string, string> } = {}) {
+  const [my, think, cta, logo, ptsImg] = await Promise.all([
+    textImg("my-prediction"),
+    textImg("what-do-you-think"),
+    textImg("predict-cta"),
+    logoData(),
+    textImg("points"),
+  ]);
+  const badgeKey =
+    data.points === null ? null : data.points === 5 ? "badge-exact" : data.points === 3 ? "badge-close" : data.points === 2 ? "badge-outcome" : "badge-miss";
+  const badge = badgeKey ? await textImg(badgeKey) : null;
+  const { width, height } = CARD_SIZES[format];
+  const vertical = format !== "og";
+  const s = format === "story" ? 1.5 : format === "square" ? 1.15 : 1; // content scale
+  const teamSize = (vertical ? 150 : 120) * (format === "square" ? 0.9 : 1);
+  const scoreSize = (vertical ? 190 : 150) * (format === "square" ? 0.85 : 1);
+
+  const badgeEl = badge ? (
+    <div style={{ display: "flex", alignItems: "center", gap: 14 * s, background: data.points! > 0 ? C.primary : C.danger, borderRadius: 999, padding: `${10 * s}px ${28 * s}px`, marginTop: 18 * s }}>
+      <Img i={badge} scale={s * 0.9} />
+      {data.points! > 0 && (
+        <div style={{ display: "flex", alignItems: "center", gap: 6 * s }}>
+          <span style={{ fontSize: 40 * s, fontWeight: 700, color: "#052E16" }}>+{toBn(data.points!)}</span>
+          <Img i={ptsImg} scale={s * 0.9} />
+        </div>
+      )}
+    </div>
+  ) : null;
+
+  const node = (
+    <div
+      style={{
+        width,
+        height,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "space-between",
+        background: `radial-gradient(circle at 50% 30%, #12304a 0%, ${C.bg} 60%)`,
+        fontFamily: "Hind, HindBn",
+        color: C.text,
+        padding: vertical ? 80 : 44,
+      }}
+    >
+      <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", fontSize: 26 * s, color: C.muted }}>
+        <span style={{ display: "flex" }}>{data.competition}</span>
+        <span style={{ display: "flex" }}>{englishKickoff(data.kickoffAt)}</span>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <Img i={my} scale={s * 0.75} />
+        <div style={{ display: "flex", fontSize: 32 * s, fontWeight: 600, color: C.accent, marginBottom: 12 * s }}>{data.playerName}</div>
+        <div style={{ display: "flex", flexDirection: vertical && format === "story" ? "column" : "row", alignItems: "center", gap: vertical ? 30 : 20 }}>
+          <Team t={data.home} size={teamSize} />
+          <div style={{ display: "flex", fontSize: scoreSize, fontWeight: 700, color: C.text, lineHeight: 1, padding: "0 10px" }}>
+            {toBn(data.homeScore)}-{toBn(data.awayScore)}
+          </div>
+          <Team t={data.away} size={teamSize} />
+        </div>
+        {badgeEl}
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
+        {!badge && <Img i={think} scale={s * 0.85} />}
+        <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", marginTop: 14 * s }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logo} width={52 * s} height={52 * s} alt="" />
+            <span style={{ display: "flex", fontSize: 30 * s, fontWeight: 700 }}>MatchMind FC</span>
+          </div>
+          {data.sponsor ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 22 * s, color: C.muted }}>
+              <span style={{ display: "flex" }}>Sponsored by</span>
+              {data.sponsor.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={data.sponsor.logoUrl} height={40 * s} width={100 * s} style={{ objectFit: "contain" }} alt="" />
+              ) : (
+                <span style={{ display: "flex", color: C.text, fontWeight: 700 }}>{data.sponsor.name}</span>
+              )}
+            </div>
+          ) : (
+            <Img i={cta} scale={s * 0.7} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return new ImageResponse(node, { width, height, fonts: await fonts(), headers: opts.headers });
+}
+
+/** Match preview card: "কে জিতবে? প্রেডিক্ট করো" */
+export async function renderMatchCard(m: { home: CardTeam; away: CardTeam; competition: string; kickoffAt: Date }) {
+  const [cta, free, logo] = await Promise.all([textImg("match-cta"), textImg("free-game"), logoData()]);
+  const node = (
+    <div style={{ width: 1200, height: 630, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: 44, background: `radial-gradient(circle at 50% 40%, #12304a 0%, ${C.bg} 62%)`, fontFamily: "Hind, HindBn", color: C.text }}>
+      <div style={{ display: "flex", width: "100%", justifyContent: "space-between", fontSize: 26, color: C.muted }}>
+        <span style={{ display: "flex" }}>{m.competition}</span>
+        <span style={{ display: "flex" }}>{englishKickoff(m.kickoffAt)}</span>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 40 }}>
+        <Team t={m.home} size={140} />
+        <div style={{ display: "flex", fontSize: 80, fontWeight: 700, color: C.muted }}>VS</div>
+        <Team t={m.away} size={140} />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+        <Img i={cta} />
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logo} width={44} height={44} alt="" />
+          <Img i={free} scale={0.9} />
+        </div>
+      </div>
+    </div>
+  );
+  return new ImageResponse(node, { width: 1200, height: 630, fonts: await fonts() });
+}
