@@ -87,12 +87,21 @@ function englishKickoff(d: Date) {
   return `${base} (BD)`;
 }
 
+/** Club logo on a light round plate, so dark crests (Juventus, Inter, Newcastle) stay visible on the green card. */
+function LogoPlate({ src, size }: { src: string; size: number }) {
+  return (
+    <div style={{ display: "flex", width: size, height: size, borderRadius: size, background: "#f4f8f5", border: `${Math.max(2, Math.round(size * 0.035))}px solid rgba(255,212,71,.85)`, boxShadow: "0 6px 18px rgba(0,0,0,.35)", alignItems: "center", justifyContent: "center" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} width={Math.round(size * 0.72)} height={Math.round(size * 0.72)} style={{ objectFit: "contain" }} alt="" />
+    </div>
+  );
+}
+
 function Team({ t, size }: { t: CardTeam; size: number }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: size * 2.6 }}>
       {t.logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={t.logoUrl} width={size} height={size} style={{ objectFit: "contain" }} alt="" />
+        <LogoPlate src={t.logoUrl} size={Math.round(size * 1.15)} />
       ) : (
         <div style={{ display: "flex", width: size, height: size, borderRadius: size, background: t.color, border: "4px solid rgba(238,245,239,.85)", alignItems: "center", justifyContent: "center", color: "white", fontSize: size * 0.3, fontWeight: 700 }}>
           {t.shortName}
@@ -231,8 +240,7 @@ export type RoundCardData = { title: string; playerName: string; rows: RoundCard
 
 function SmallCrest({ t, size }: { t: CardTeam; size: number }) {
   return t.logoUrl ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={t.logoUrl} width={size} height={size} style={{ objectFit: "contain" }} alt="" />
+    <LogoPlate src={t.logoUrl} size={size} />
   ) : (
     <div style={{ display: "flex", width: size, height: size, borderRadius: size, background: t.color, border: "3px solid rgba(238,245,239,.85)", alignItems: "center", justifyContent: "center", color: "white", fontSize: size * 0.32, fontWeight: 700 }}>
       {t.shortName}
@@ -253,7 +261,7 @@ export async function renderRoundCard(data: RoundCardData, format: CardFormat, o
   const room = format === "og" ? 330 : format === "square" ? 620 : 1150;
   const gap = format === "og" ? 10 : 16;
   const rowH = Math.min(format === "og" ? 104 : format === "square" ? 170 : 300, Math.floor((room - gap * (rows.length - 1)) / Math.max(rows.length, 1)));
-  const crest = Math.round(rowH * 0.56);
+  const crest = Math.round(rowH * 0.66);
   const nameSize = Math.round(rowH * (vertical ? 0.24 : 0.27));
   // Long club names shrink instead of wrapping onto two lines.
   const fit = (n: string) => Math.round(nameSize * Math.min(1, (vertical ? 11 : 15) / n.length));
