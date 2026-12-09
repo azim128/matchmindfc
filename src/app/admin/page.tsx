@@ -6,7 +6,7 @@ import { weekStart } from "@/lib/format";
 
 export default async function AdminHome() {
   const ws = weekStart();
-  const [totals, shares, pending] = await Promise.all([
+  const [totals, shares, pending, inbox] = await Promise.all([
     db.execute<{ users: number; today: number; week_preds: number; guests: number; referred: number }>(sql`
       select (select count(*) from users)::int as users,
              (select count(*) from users where created_at >= date_trunc('day', now() at time zone 'Asia/Dhaka') at time zone 'Asia/Dhaka')::int as today,
@@ -19,7 +19,9 @@ export default async function AdminHome() {
         join teams h on h.id = m.home_team_id join teams a on a.id = m.away_team_id
        where m.status <> 'finished' and m.status <> 'postponed' and m.kickoff_at < now() - interval '105 minutes'
        order by m.kickoff_at`),
+    db.execute<{ n: number; brand: number }>(sql`select count(*)::int as n, count(*) filter (where kind = 'brand')::int as brand from contact_messages where status = 'new'`),
   ]);
+  const newMsgs = inbox.rows[0];
   const t = totals.rows[0];
   const card = (label: string, v: number) => (
     <div className="card p-4 text-center"><p className="text-2xl font-bold">{toBn(v)}</p><p className="text-xs text-muted">{label}</p></div>
@@ -27,6 +29,12 @@ export default async function AdminHome() {
   return (
     <div className="space-y-4">
       <h1 className="font-display text-2xl font-bold">ড্যাশবোর্ড</h1>
+      {newMsgs?.n > 0 && (
+        <Link href="/admin/messages" className="card flex items-center justify-between border-accent/60 p-4">
+          <span><b>{toBn(newMsgs.n)}টা নতুন বার্তা</b>{newMsgs.brand > 0 && <span className="text-accent"> ({toBn(newMsgs.brand)}টা ব্র্যান্ড থেকে)</span>}</span>
+          <span className="text-sm text-accent">দেখো</span>
+        </Link>
+      )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {card("মোট ইউজার", t.users)}
         {card("আজকের সাইন আপ", t.today)}

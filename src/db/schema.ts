@@ -178,6 +178,24 @@ export const events = pgTable(
   (t) => [index("events_type_created_idx").on(t.type, t.createdAt), index("events_sponsor_idx").on(t.sponsorId)],
 );
 
+/** Messages from the contact form: fans (feedback, problems) and brands (sponsorship). */
+export const contactMessages = pgTable(
+  "contact_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: text("kind").notNull(), // brand | problem | feedback | prize | other
+    name: text("name").notNull(),
+    contact: text("contact").notNull(), // phone (01XXXXXXXXX) or email
+    company: text("company"),
+    message: text("message").notNull(),
+    pageUrl: text("page_url"),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    status: text("status").notNull().default("new"), // new | done
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("contact_messages_status_created_idx").on(t.status, t.createdAt)],
+);
+
 /** Simple fixed-window rate limiter stored in Postgres (spec: "Postgres-ভিত্তিক সহজ কাউন্টার"). */
 export const rateLimits = pgTable("rate_limits", {
   key: text("key").primaryKey(),
@@ -192,3 +210,4 @@ export type Match = typeof matches.$inferSelect;
 export type Round = typeof rounds.$inferSelect;
 export type Prediction = typeof predictions.$inferSelect;
 export type Sponsor = typeof sponsors.$inferSelect;
+export type ContactMessage = typeof contactMessages.$inferSelect;

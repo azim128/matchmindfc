@@ -339,3 +339,15 @@ export async function sendTestEmail(_p: unknown, f: FormData): Promise<R> {
     ? { ok: true, message: `টেস্ট ইমেইল গেছে ${admin.email}-এ (id ${r.id})। ইনবক্স আর স্প্যাম দুটোই দেখো।` }
     : { ok: false, error: `Resend: ${r.error}` };
 }
+
+// ---------- Contact messages ----------
+
+export async function setMessageStatus(id: string, status: "new" | "done"): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  const { contactMessages } = await import("@/db/schema");
+  await db.update(contactMessages).set({ status }).where(eq(contactMessages.id, id));
+  revalidatePath("/admin/messages");
+  revalidatePath("/admin");
+  return { ok: true };
+}

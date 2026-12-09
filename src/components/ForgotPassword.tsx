@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { authClient } from "@/lib/auth/client";
-import { SOCIAL } from "@/lib/bn";
 
 /** Password reset with an emailed one-time code (Neon Auth email OTP). */
 export function ForgotPassword() {
@@ -13,7 +12,7 @@ export function ForgotPassword() {
   const [pending, start] = useTransition();
   const fallback = (
     <p className="mt-3 text-sm text-muted">
-      কোড না এলে <a className="text-primary underline" href={SOCIAL.facebook} target="_blank" rel="noopener">MatchMind পেজে মেসেজ দাও</a>।
+      কোড না এলে <Link className="text-primary underline" href="/contact?type=problem">আমাদের জানাও</Link>।
     </p>
   );
   return (

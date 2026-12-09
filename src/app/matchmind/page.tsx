@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { bn, SOCIAL } from "@/lib/bn";
 import { toBn } from "@/lib/format";
 import { getFeaturedVideos } from "@/lib/queries";
@@ -54,10 +55,11 @@ export default async function MatchMindPage() {
         <p className="mt-1 text-sm text-muted">
           হাজারো বাংলাদেশি ফুটবল ফ্যানের কাছে পৌঁছাও: ম্যাচ স্পনসরশিপ, শেয়ার কার্ডে লোগো, সাপ্তাহিক পুরস্কার। প্রতিটা ক্যাম্পেইনের impression আর ক্লিকের রিপোর্ট পাবে।
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <Link href="/contact?type=brand" className="btn btn-primary mt-4 w-full">পার্টনারশিপের জন্য বার্তা পাঠাও</Link>
+        <div className="mt-2 grid grid-cols-2 gap-2">
           {wa && <a href={wa} target="_blank" rel="noopener" className="btn text-white" style={{ background: "#25D366" }}>WhatsApp</a>}
           {SOCIAL.email && <a href={`mailto:${SOCIAL.email}?subject=MatchMind%20brand%20partnership`} className="btn btn-ghost">ইমেইল</a>}
-          {!wa && !SOCIAL.email && <a href={SOCIAL.facebook} target="_blank" rel="noopener" className="btn btn-ghost col-span-2">Facebook পেজে মেসেজ দাও</a>}
+          {!wa && !SOCIAL.email && <a href={SOCIAL.facebook} target="_blank" rel="noopener" className="btn btn-ghost col-span-2">বা Facebook পেজে মেসেজ দাও</a>}
         </div>
       </section>
     </div>
