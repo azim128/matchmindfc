@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useClientValue } from "./useClient";
 import { Copy, Download, Share2 } from "lucide-react";
 import { bn } from "@/lib/bn";
@@ -35,35 +35,84 @@ export function ShareButtons({
     return u.toString();
   };
 
+  // Fetch the story image ahead of time: iOS Safari only opens the share sheet if navigator.share()
+  // runs right after the tap, so we can't wait for a download inside the click handler.
+  const storyFile = useRef<File | null>(null);
+  useEffect(() => {
+    if (!native) return;
+    let live = true;
+    fetch(`${cardBase}?format=story`)
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => {
+        if (live && b) storyFile.current = new File([b], "matchmind-prediction.png", { type: "image/png" });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [cardBase, native]);
+
   const nativeShare = async () => {
     const shareUrl = link("native");
+    const file = storyFile.current;
     try {
-      // Try to include the story image as a file (works on most Android/iOS browsers).
-      const res = await fetch(`${cardBase}?format=story`);
-      const blob = await res.blob();
-      const file = new File([blob], "matchmind-prediction.png", { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text: `${text} ${shareUrl}`, url: shareUrl });
+      if (file && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text: `${text} ${shareUrl}` });
       } else {
         await navigator.share({ text, url: shareUrl });
       }
       track({ type: "share", matchId, platform: "native" });
-    } catch {
-      /* user cancelled */
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") await copy(); // share sheet unavailable: copy instead
     }
   };
 
   const open = (platform: string, href: string) => {
     track({ type: "share", matchId, platform });
-    window.open(href, "_blank", "noopener");
+    const w = window.open(href, "_blank", "noopener");
+    if (w === null && !href.startsWith("http")) window.location.href = href;
   };
 
-  const copy = async () => {
-    await navigator.clipboard.writeText(`${text} ${link("copy")}`);
-    track({ type: "share", matchId, platform: "copy" });
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const isMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  const messenger = async () => {
+    const l = link("messenger");
+    if (isMobile()) {
+      track({ type: "share", matchId, platform: "messenger" });
+      window.location.href = `fb-messenger://share/?link=${encodeURIComponent(l)}`;
+      return;
+    }
+    // Desktop has no Messenger share link: copy the message and open Messenger to paste it.
+    await copy("messenger");
+    window.open("https://www.messenger.com/", "_blank", "noopener");
   };
+
+  async function copy(platform = "copy") {
+    const value = `${text} ${link(platform)}`;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(value);
+      ok = true;
+    } catch {
+      // In-app browsers (Facebook, Instagram) often block the clipboard API: fall back to a hidden textarea.
+      const ta = document.createElement("textarea");
+      ta.value = value;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand("copy");
+      ta.remove();
+    }
+    if (!ok) {
+      window.prompt("লিংকটা কপি করো", value);
+      return;
+    }
+    track({ type: "share", matchId, platform });
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  }
 
   return (
     <div className="space-y-3">
@@ -82,13 +131,13 @@ export function ShareButtons({
         <button
           className="btn !px-2 text-white"
           style={{ background: "#0084FF" }}
-          onClick={() => open("messenger", `fb-messenger://share/?link=${encodeURIComponent(link("messenger"))}`)}
+          onClick={messenger}
         >
           Messenger
         </button>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <button className="btn btn-ghost" onClick={copy}>
+        <button className="btn btn-ghost" onClick={() => copy()}>
           <Copy size={18} /> {copied ? bn.share.copied : bn.share.copy}
         </button>
         <a className="btn btn-ghost" href={`${cardBase}?format=story&dl=1`} onClick={() => track({ type: "share", matchId, platform: "story_download" })}>
