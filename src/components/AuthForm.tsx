@@ -61,8 +61,9 @@ export function AuthForm({ mode, googleEnabled }: { mode: "login" | "signup"; go
   };
 
   return (
-    <div className="card p-5">
-      <h1 className="mb-4 text-xl font-bold">{mode === "login" ? bn.auth.login : bn.auth.signup}</h1>
+    <div className="ticket px-5 pb-6 pt-5">
+      <h1 className="font-display text-[28px] font-extrabold leading-none">{mode === "login" ? "আবার স্বাগতম" : "অ্যাকাউন্ট খোলো"}</h1>
+      <p className="mb-5 mt-2 text-sm text-muted">{mode === "login" ? "লগইন করলে যেকোনো ফোন থেকে তোমার প্রেডিকশন আর পয়েন্ট দেখতে পাবে।" : "এক মিনিট লাগবে। আগে নম্বর দিয়ে খেলে থাকলে নম্বরটা দাও, পুরনো পয়েন্ট সাথে চলে আসবে।"}</p>
       <form action={onSubmit} className="space-y-3">
         {mode === "signup" && (
           <div>
@@ -85,7 +86,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: "login" | "signup"; go
           </div>
         )}
         {err && <p className="text-sm text-danger" role="alert">{err}</p>}
-        <button className="btn btn-primary w-full" disabled={pending}>{pending ? "..." : mode === "login" ? bn.auth.login : bn.auth.signup}</button>
+        <button className="btn btn-primary w-full font-display text-lg" disabled={pending}>{pending ? "একটু দাঁড়াও..." : mode === "login" ? bn.auth.login : bn.auth.signup}</button>
       </form>
 
       {googleEnabled && (

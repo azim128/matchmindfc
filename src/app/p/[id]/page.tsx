@@ -43,39 +43,48 @@ export default async function SharedPrediction({ params, searchParams }: Props) 
   const postSponsor = mine ? await getSponsorForSlot("post_predict", m.id).catch(() => null) : null;
 
   return (
-    <div className="space-y-4">
-      {mine && isNew && <p className="bounce-in card p-4 text-center text-lg font-bold text-primary">{bn.predict.success}</p>}
-      <div className="card overflow-hidden">
-        <img src={`/p/${id}/og?v=${m.resultVersion}`} alt={text} width={1200} height={630} className="h-auto w-full" />
-        <div className="p-4">
-          <p className="text-sm text-muted">
-            {m.competition.nameBn} · {bnKickoff(m.kickoffAt)}
+    <div className="space-y-6">
+      {mine && isNew && (
+        <div className="text-center">
+          <p className="stamp-in mx-auto w-fit rounded-lg border-2 border-win px-4 py-1 font-display text-xl font-bold text-win">
+            {bn.predict.success}
           </p>
-          <p className="mt-1 text-lg">
-            <Link href={`/u/${p.user.username}`} className="font-bold text-accent">{p.user.name}</Link>-এর প্রেডিকশন:{" "}
-            <b>{m.home.nameEn} {toBn(p.homeScore)}-{toBn(p.awayScore)} {m.away.nameEn}</b>
+        </div>
+      )}
+
+      <article className="ticket overflow-hidden">
+        <img src={`/p/${id}/og?v=${m.resultVersion}`} alt={text} width={1200} height={630} className="h-auto w-full rounded-t-[17px]" />
+        <div className="ticket-tear" aria-hidden="true" />
+        <div className="ticket-stub px-4 py-4">
+          <p className="text-sm text-muted">
+            {m.competition.nameBn}, {bnKickoff(m.kickoffAt)}
+          </p>
+          <p className="mt-1 font-display text-xl font-bold leading-snug">
+            <Link href={`/u/${p.user.username}`} className="text-accent">{p.user.name}</Link> বলছে{" "}
+            {m.home.nameEn} {toBn(p.homeScore)}-{toBn(p.awayScore)} {m.away.nameEn}
           </p>
           {m.status === "finished" && m.homeScore !== null && (
-            <p className="mt-1">
-              আসল ফল: <b>{toBn(m.homeScore)}-{toBn(m.awayScore)}</b> ·{" "}
-              <span className={p.points ? "text-accent" : "text-danger"}>{toBn(p.points ?? 0)} পয়েন্ট</span>
+            <p className="mt-2 flex items-center gap-2">
+              <span className="text-muted">আসল ফল</span>
+              <span className="scoreboard px-2 py-0.5 text-lg leading-none">{toBn(m.homeScore)}-{toBn(m.awayScore)}</span>
+              <span className={`font-display text-lg font-bold ${p.points ? "text-accent" : "text-danger"}`}>{toBn(p.points ?? 0)} পয়েন্ট</span>
             </p>
           )}
         </div>
-      </div>
+      </article>
 
       {mine ? (
         <section className="space-y-3">
-          <h1 className="text-xl font-bold">{bn.share.title}</h1>
+          <h1 className="font-display text-2xl font-bold">{bn.share.title}</h1>
           <ShareButtons predictionId={id} matchId={m.id} url={url} text={text} refUserId={viewer?.id} />
         </section>
       ) : (
-        <Link href={`/match/${m.slug}`} className="btn btn-primary w-full text-lg">{bn.share.youToo} →</Link>
+        <Link href={`/match/${m.slug}`} className="btn btn-primary w-full font-display text-xl">{bn.share.youToo}</Link>
       )}
 
       {m.videoUrl && (
         <section className="card p-4">
-          <h2 className="mb-2 text-sm font-semibold text-muted">{bn.share.watchPreview}</h2>
+          <h2 className="mb-3 font-display text-lg font-bold">{bn.share.watchPreview}</h2>
           <LiteVideo url={m.videoUrl} title={`${m.home.nameEn} vs ${m.away.nameEn}`} matchId={m.id} />
         </section>
       )}

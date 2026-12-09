@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChevronLeft } from "lucide-react";
 import { bn } from "@/lib/bn";
 import { bnKickoff } from "@/lib/format";
 import { getMatchBySlug, getMatchSplit, getMatchSponsor, getUserPrediction } from "@/lib/queries";
 import { realtimeUrl, sealSplit } from "@/lib/realtime";
 import { getCurrentUser } from "@/lib/session";
-import { MatchHeader, toPanelMatch } from "@/components/MatchCard";
-import { Countdown } from "@/components/Countdown";
-import { PredictPanel } from "@/components/PredictPanel";
+import { MatchCard } from "@/components/MatchCard";
 import { LiveSplit } from "@/components/LiveSplit";
-import { SponsorSlot } from "@/components/SponsorSlot";
 import { LiteVideo } from "@/components/LiteVideo";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const m = await getMatchBySlug((await params).slug);
   if (!m) return {};
   const title = `${m.home.nameEn} vs ${m.away.nameEn}: কে জিতবে?`;
-  return { title, description: `${m.competition.nameBn} · ${bnKickoff(m.kickoffAt)}। তোমার প্রেডিকশন দাও MatchMind-এ।`, openGraph: { title } };
+  return { title, description: `${m.competition.nameBn}, ${bnKickoff(m.kickoffAt)}। তোমার প্রেডিকশন দাও MatchMind-এ।`, openGraph: { title } };
 }
 
 export default async function MatchPage({ params }: Props) {
@@ -36,35 +35,30 @@ export default async function MatchPage({ params }: Props) {
   const initial = { match_id: m.id, total: split.total, home_win: split.homeWin, draw: split.draw, away_win: split.awayWin };
 
   return (
-    <div className="space-y-4">
-      <section className="card p-5">
-        <p className="mb-4 flex justify-between text-sm text-muted">
-          <span>{m.competition.nameBn}</span>
-          <span>{bnKickoff(m.kickoffAt)}</span>
-        </p>
-        <MatchHeader m={m} big />
-        {m.status === "scheduled" && <Countdown kickoff={m.kickoffAt.toISOString()} className="mt-3 block text-center text-sm text-accent" />}
-        <div className="mt-5">
-          <PredictPanel
-            match={toPanelMatch(m)}
-            player={user ? { name: user.name, via: user.via } : null}
-            prediction={pred ? { id: pred.id, homeScore: pred.homeScore, awayScore: pred.awayScore, points: pred.points } : null}
-          />
-        </div>
-        {sponsor && (
-          <div className="mt-4 border-t border-line pt-3">
-            <SponsorSlot sponsor={sponsor} variant="match" matchId={m.id} />
-          </div>
-        )}
-      </section>
+    <div className="space-y-5">
+      <Link href="/" className="-mt-1 inline-flex items-center gap-1 text-sm text-muted hover:text-chalk">
+        <ChevronLeft size={16} /> সব ম্যাচ
+      </Link>
+      <MatchCard
+        m={m}
+        featured
+        sponsor={sponsor}
+        player={user ? { name: user.name, via: user.via } : null}
+        prediction={pred ? { id: pred.id, homeScore: pred.homeScore, awayScore: pred.awayScore, points: pred.points } : null}
+      />
 
-      {m.previewBn && <p className="card p-4 leading-relaxed">{m.previewBn}</p>}
+      {m.previewBn && (
+        <section className="border-l-4 border-accent pl-4">
+          <h2 className="mb-1 font-display text-lg font-bold">ম্যাচ প্রিভিউ</h2>
+          <p className="leading-relaxed text-chalk/90">{m.previewBn}</p>
+        </section>
+      )}
 
       <LiveSplit sealed={sealed} url={realtimeUrl()} initial={initial} matchId={m.id} homeName={m.home.nameEn} awayName={m.away.nameEn} />
 
       {m.videoUrl && (
         <section className="card p-4">
-          <h2 className="mb-2 font-bold">{bn.share.watchPreview}</h2>
+          <h2 className="mb-3 font-display text-lg font-bold">{bn.share.watchPreview}</h2>
           <LiteVideo url={m.videoUrl} title={`${m.home.nameEn} vs ${m.away.nameEn}`} matchId={m.id} />
         </section>
       )}

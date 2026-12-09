@@ -90,9 +90,9 @@ export const bn = {
 };
 
 export const SOCIAL = {
-  youtube: process.env.NEXT_PUBLIC_YOUTUBE_URL ?? "https://www.youtube.com/@MatchMindFC",
-  facebook: process.env.NEXT_PUBLIC_FACEBOOK_URL ?? "https://www.facebook.com/MatchMindFC",
-  instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? "https://www.instagram.com/matchmindfc",
+  youtube: process.env.NEXT_PUBLIC_YOUTUBE_URL ?? "https://www.youtube.com/@matchmind-fc",
+  facebook: process.env.NEXT_PUBLIC_FACEBOOK_URL ?? "https://www.facebook.com/search/top?q=matchmind%20fc",
+  instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? "",
   whatsapp: process.env.NEXT_PUBLIC_CONTACT_WHATSAPP ?? "",
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "",
 };

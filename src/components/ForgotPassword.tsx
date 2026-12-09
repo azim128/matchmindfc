@@ -17,8 +17,8 @@ export function ForgotPassword() {
     </p>
   );
   return (
-    <div className="card p-5">
-      <h1 className="mb-4 text-xl font-bold">পাসওয়ার্ড ভুলে গেছো?</h1>
+    <div className="ticket px-5 pb-6 pt-5">
+      <h1 className="mb-4 font-display text-[26px] font-extrabold leading-none">পাসওয়ার্ড ভুলে গেছো?</h1>
       {!sent ? (
         <form
           className="space-y-3"

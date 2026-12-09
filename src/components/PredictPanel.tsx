@@ -26,12 +26,25 @@ export type PanelPrediction = { id: string; homeScore: number; awayScore: number
 function Stepper({ value, onChange, label }: { value: number; onChange: (v: number) => void; label: string }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      <button type="button" aria-label={`${label} +`} onClick={() => onChange(Math.min(20, value + 1))} className="btn btn-ghost h-12 w-12 !p-0">
-        <Plus size={22} />
+      <button
+        type="button"
+        aria-label={`${label} +`}
+        onClick={() => onChange(Math.min(20, value + 1))}
+        className="flex h-12 w-16 items-center justify-center rounded-xl border border-line bg-surface-2 text-chalk active:scale-95"
+      >
+        <Plus size={22} strokeWidth={2.6} />
       </button>
-      <span className="w-14 text-center text-5xl font-bold tabular-nums" aria-live="polite">{toBn(value)}</span>
-      <button type="button" aria-label={`${label} −`} onClick={() => onChange(Math.max(0, value - 1))} className="btn btn-ghost h-12 w-12 !p-0">
-        <Minus size={22} />
+      <span className="scoreboard flex h-[76px] w-16 items-center justify-center text-[52px] leading-none" aria-live="polite">
+        {toBn(value)}
+      </span>
+      <button
+        type="button"
+        aria-label={`${label} −`}
+        onClick={() => onChange(Math.max(0, value - 1))}
+        disabled={value === 0}
+        className="flex h-12 w-16 items-center justify-center rounded-xl border border-line bg-surface-2 text-chalk active:scale-95 disabled:opacity-35"
+      >
+        <Minus size={22} strokeWidth={2.6} />
       </button>
     </div>
   );
@@ -44,8 +57,8 @@ function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () =
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="sheet-up w-full max-w-md rounded-t-3xl border-t border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-[2px]" onClick={onClose} role="dialog" aria-modal="true">
+      <div className="sheet-up w-full max-w-md rounded-t-[28px] border-t border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-20px_60px_rgba(0,0,0,.5)]" onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
         {children}
       </div>
@@ -54,7 +67,7 @@ function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () =
 }
 
 function Confetti() {
-  const colors = ["#22C55E", "#FACC15", "#F8FAFC", "#EF4444"];
+  const colors = ["#f0444a", "#ffd447", "#eef5ef", "#6fe3a5"];
   return (
     <div className="pointer-events-none fixed inset-0 z-[60] overflow-hidden" aria-hidden>
       {Array.from({ length: 28 }).map((_, i) => (
@@ -127,21 +140,28 @@ export function PredictPanel({
 
   if (prediction) {
     const finished = match.status === "finished" && match.homeScore !== null;
+    const pts = prediction.points ?? 0;
     return (
-      <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 p-3">
-        <div>
-          <p className="text-xs text-muted">{bn.predict.yours}</p>
-          <p className="text-2xl font-bold">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="scoreboard px-3 py-1.5 text-3xl leading-none">
             {toBn(prediction.homeScore)}-{toBn(prediction.awayScore)}
-            {finished && prediction.points !== null && (
-              <span className={`ml-2 text-base ${prediction.points > 0 ? "text-accent" : "text-danger"}`}>
-                {prediction.points > 0 ? bn.match.points(toBn(prediction.points)) : "০ পয়েন্ট"}
-              </span>
+          </span>
+          <div className="leading-tight">
+            <p className="text-sm text-muted">{bn.predict.yours}</p>
+            {finished ? (
+              <p className={`font-display text-lg font-bold ${pts > 0 ? "text-accent" : "text-danger"}`}>
+                {pts > 0 ? bn.match.points(toBn(pts)) : "এবার মেলেনি"}
+              </p>
+            ) : (
+              <p className="flex items-center gap-1 text-sm font-semibold text-win">
+                <Lock size={13} /> লক করা
+              </p>
             )}
-          </p>
+          </div>
         </div>
-        <Link href={`/p/${prediction.id}`} className="btn btn-primary">
-          <Share2 size={18} /> {bn.share.button}
+        <Link href={`/p/${prediction.id}`} className="btn btn-ghost min-h-11 !px-4 text-sm">
+          <Share2 size={16} /> {bn.share.button}
         </Link>
       </div>
     );
@@ -149,8 +169,8 @@ export function PredictPanel({
 
   if (locked) {
     return (
-      <p className="flex items-center justify-center gap-2 rounded-xl bg-surface-2 p-3 text-sm text-muted">
-        <Lock size={16} /> {match.status === "postponed" ? bn.match.postponed : bn.predict.locked}
+      <p className="flex items-center justify-center gap-2 py-1 text-sm text-muted">
+        <Lock size={15} /> {match.status === "postponed" ? bn.match.postponed : bn.predict.locked}
       </p>
     );
   }
@@ -192,19 +212,19 @@ export function PredictPanel({
 
   return (
     <div>
-      <div className={`flex items-center justify-center ${compact ? "gap-6" : "gap-10"}`}>
+      <div className={`flex items-center justify-center ${compact ? "gap-5" : "gap-8"}`}>
         <Stepper value={home} onChange={setHome} label={match.homeName} />
-        <span className="text-3xl text-muted">-</span>
+        <span className="font-display text-4xl font-bold text-line">:</span>
         <Stepper value={away} onChange={setAway} label={match.awayName} />
       </div>
-      <button className="btn btn-primary mt-4 w-full text-lg" onClick={() => setStep(player ? "confirm" : "guest")}>
+      <button className="btn btn-primary mt-5 w-full font-display text-xl" onClick={() => setStep(player ? "confirm" : "guest")}>
         {bn.predict.cta}
       </button>
       {err && step === "pick" && <p className="mt-2 text-center text-sm text-danger">{err}</p>}
 
       {step === "guest" && (
         <Sheet onClose={() => setStep("pick")}>
-          <h3 className="mb-1 text-lg font-bold">প্রায় হয়ে গেছে!</h3>
+          <h3 className="mb-1 font-display text-2xl font-bold">প্রায় হয়ে গেছে!</h3>
           <p className="mb-4 text-sm text-muted">শুধু নাম আর নম্বর দাও, অ্যাকাউন্ট লাগবে না।</p>
           <form
             onSubmit={(e) => {
@@ -235,15 +255,17 @@ export function PredictPanel({
       {step === "confirm" && (
         <Sheet onClose={() => !pending && setStep("pick")}>
           <p className="text-center text-sm text-muted">{bn.predict.confirmTitle}</p>
-          <p className="my-3 text-center text-xl font-semibold">
-            {match.homeName} <span className="mx-2 text-5xl font-bold text-primary">{toBn(home)}-{toBn(away)}</span> {match.awayName}
-          </p>
+          <div className="my-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+            <span className="text-right font-display text-lg font-bold leading-tight">{match.homeName}</span>
+            <span className="scoreboard px-4 py-2 text-5xl leading-none">{toBn(home)}-{toBn(away)}</span>
+            <span className="font-display text-lg font-bold leading-tight">{match.awayName}</span>
+          </div>
           <p className="mb-4 flex items-center justify-center gap-1 text-center text-sm text-accent">
             <Lock size={14} /> {bn.predict.confirmNote}
           </p>
           {err && <p className="mb-2 text-center text-sm text-danger">{err}</p>}
           {done ? (
-            <p className="bounce-in text-center text-lg font-bold text-primary">{bn.predict.success}</p>
+            <p className="stamp-in mx-auto w-fit rounded-lg border-2 border-win px-4 py-1 text-center font-display text-xl font-bold text-win">{bn.predict.success}</p>
           ) : (
             <div className="grid grid-cols-2 gap-3">
               <button className="btn btn-ghost" disabled={pending} onClick={() => setStep("pick")}>{bn.predict.back}</button>

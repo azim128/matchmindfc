@@ -20,68 +20,80 @@ export function toPanelMatch(m: MatchView) {
   };
 }
 
+/** Teams facing each other with the score, "live" or a plain versus mark between them. */
 export function MatchHeader({ m, big = false }: { m: MatchView; big?: boolean }) {
-  const size = big ? 64 : 44;
+  const size = big ? 64 : 46;
   const finished = m.status === "finished" && m.homeScore !== null;
+  const name = `font-display font-bold leading-tight ${big ? "text-xl" : "text-[17px]"}`;
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-      <div className="flex flex-col items-center gap-1 text-center">
+      <div className="flex flex-col items-center gap-1.5 text-center">
         <TeamBadge team={m.home} size={size} />
-        <span className={`font-semibold leading-tight ${big ? "text-lg" : "text-sm"}`}>{m.home.nameEn}</span>
+        <span className={name}>{m.home.nameEn}</span>
       </div>
-      <div className="text-center">
+      <div className="min-w-16 text-center">
         {finished ? (
-          <>
-            <p className="text-xs text-muted">{bn.match.final}</p>
-            <p className="text-3xl font-bold">{toBn(m.homeScore)}-{toBn(m.awayScore)}</p>
-          </>
+          <span className="scoreboard inline-block px-3 py-1 text-3xl leading-none">
+            {toBn(m.homeScore)}-{toBn(m.awayScore)}
+          </span>
         ) : m.status === "live" ? (
-          <p className="rounded-full bg-danger px-2 py-0.5 text-xs font-bold">{bn.match.live}</p>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-white">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> {bn.match.live}
+          </span>
         ) : (
-          <p className="text-lg font-bold text-muted">VS</p>
+          <span className="font-display text-2xl font-extrabold text-muted/70">বনাম</span>
         )}
       </div>
-      <div className="flex flex-col items-center gap-1 text-center">
+      <div className="flex flex-col items-center gap-1.5 text-center">
         <TeamBadge team={m.away} size={size} />
-        <span className={`font-semibold leading-tight ${big ? "text-lg" : "text-sm"}`}>{m.away.nameEn}</span>
+        <span className={name}>{m.away.nameEn}</span>
       </div>
     </div>
   );
 }
 
+/**
+ * A match as a ticket: match details on top, a perforated tear line, and the stub
+ * where the fan sets their score (or sees the score they locked in).
+ */
 export function MatchCard({
   m,
   prediction,
   player,
   sponsor,
+  featured = false,
 }: {
   m: MatchView;
   prediction: PanelPrediction;
   player: { name: string; via: "account" | "guest" } | null;
   sponsor?: SponsorView | null;
+  featured?: boolean;
 }) {
   return (
-    <article className="card p-4">
-      <Link href={`/match/${m.slug}`} className="mb-3 flex items-center justify-between text-xs text-muted">
-        <span>{m.competition.nameBn}</span>
-        <span>{bnKickoff(m.kickoffAt)}</span>
-      </Link>
-      <Link href={`/match/${m.slug}`} className="block">
-        <MatchHeader m={m} />
-      </Link>
-      {m.status === "scheduled" && <Countdown kickoff={m.kickoffAt.toISOString()} className="mt-2 block text-center text-xs text-accent" />}
-      <div className="mt-3">
-        <PredictPanel match={toPanelMatch(m)} prediction={prediction} player={player} compact />
-      </div>
-      {sponsor && (
-        <div className="mt-3 border-t border-line pt-2">
-          <SponsorSlot sponsor={sponsor} variant="match" matchId={m.id} />
+    <article className={`ticket overflow-visible ${featured ? "shadow-[0_24px_60px_-20px_rgba(0,0,0,.6)]" : ""}`}>
+      <Link href={`/match/${m.slug}`} className={`block rounded-t-[17px] px-4 pb-4 pt-3.5 ${featured ? "pitch-lines" : ""}`}>
+        <div className="mb-3 flex items-center justify-between gap-2 text-[13px]">
+          <span className="rounded-full border border-line bg-bg/40 px-2.5 py-0.5 font-semibold text-chalk">{m.competition.nameBn}</span>
+          <span className="text-muted">{bnKickoff(m.kickoffAt)}</span>
         </div>
-      )}
+        <MatchHeader m={m} big={featured} />
+        {m.status === "scheduled" && (
+          <Countdown kickoff={m.kickoffAt.toISOString()} className="mt-3 block text-center text-sm font-semibold text-accent" />
+        )}
+      </Link>
+      <div className="ticket-tear" aria-hidden="true" />
+      <div className="ticket-stub px-4 pb-4 pt-4">
+        <PredictPanel match={toPanelMatch(m)} prediction={prediction} player={player} compact={!featured} />
+        {sponsor && (
+          <div className="mt-3 border-t border-line/60 pt-2.5">
+            <SponsorSlot sponsor={sponsor} variant="match" matchId={m.id} />
+          </div>
+        )}
+      </div>
     </article>
   );
 }
 
 export function MatchCardSkeleton() {
-  return <div className="skeleton h-72" />;
+  return <div className="skeleton h-80" />;
 }

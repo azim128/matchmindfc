@@ -12,10 +12,10 @@ export default async function MatchMindPage() {
   const wa = SOCIAL.whatsapp ? `https://wa.me/${SOCIAL.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent("MatchMind-এ ব্র্যান্ড পার্টনারশিপ নিয়ে কথা বলতে চাই")}` : null;
   return (
     <div className="space-y-5">
-      <section className="card p-5">
+      <section className="ticket pitch-lines px-5 pb-5 pt-6">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.svg" alt="" width={56} height={56} className="mb-3" />
-        <h1 className="text-2xl font-bold">MatchMind FC</h1>
+        <img src="/logo.svg" alt="" width={60} height={60} className="mb-3" />
+        <h1 className="font-display text-[32px] font-extrabold leading-none">MatchMind FC</h1>
         <p className="mt-2 text-muted">
           বাংলায় ফুটবল ম্যাচ অ্যানালাইসিস, ট্যাকটিক্যাল ব্রেকডাউন, ট্রান্সফার নিউজ আর ফুটবলের গল্প। Premier League, La Liga, Champions League, Serie A, Bundesliga সব এক জায়গায়।
         </p>
@@ -27,20 +27,20 @@ export default async function MatchMindPage() {
 
       {stats && (
         <section className="grid grid-cols-2 gap-3 text-center">
-          <div className="card p-4"><p className="text-3xl font-bold text-accent">{toBn(stats.users)}</p><p className="text-sm text-muted">মোট প্লেয়ার</p></div>
-          <div className="card p-4"><p className="text-3xl font-bold text-primary">{toBn(stats.predictions)}</p><p className="text-sm text-muted">মোট প্রেডিকশন</p></div>
+          <div className="card p-4"><p className="font-display text-4xl font-extrabold text-accent">{toBn(stats.users)}</p><p className="text-sm text-muted">মোট প্লেয়ার</p></div>
+          <div className="card p-4"><p className="font-display text-4xl font-extrabold text-chalk">{toBn(stats.predictions)}</p><p className="text-sm text-muted">মোট প্রেডিকশন</p></div>
           {stats.active_players_7d !== undefined && (
-            <div className="card p-4"><p className="text-3xl font-bold">{toBn(stats.active_players_7d)}</p><p className="text-sm text-muted">এই সপ্তাহে সক্রিয়</p></div>
+            <div className="card p-4"><p className="font-display text-4xl font-extrabold">{toBn(stats.active_players_7d)}</p><p className="text-sm text-muted">এই সপ্তাহে সক্রিয়</p></div>
           )}
           {stats.shares !== undefined && (
-            <div className="card p-4"><p className="text-3xl font-bold">{toBn(stats.shares)}</p><p className="text-sm text-muted">শেয়ার</p></div>
+            <div className="card p-4"><p className="font-display text-4xl font-extrabold">{toBn(stats.shares)}</p><p className="text-sm text-muted">শেয়ার</p></div>
           )}
         </section>
       )}
 
       {videos.length > 0 && (
         <section>
-          <h2 className="mb-2 text-lg font-bold">{bn.home.videos}</h2>
+          <h2 className="mb-3 font-display text-[22px] font-bold">{bn.home.videos}</h2>
           <div className="space-y-4">
             {videos.slice(0, 4).map((v) => (
               <LiteVideo key={v.id} url={v.url} title={v.titleBn} thumbnail={v.thumbnailUrl} />
@@ -49,8 +49,8 @@ export default async function MatchMindPage() {
         </section>
       )}
 
-      <section className="card p-5">
-        <h2 className="text-lg font-bold">ব্র্যান্ড পার্টনারশিপ</h2>
+      <section className="rounded-2xl border border-accent/40 bg-gradient-to-br from-[#3b330c] to-surface p-5">
+        <h2 className="font-display text-[22px] font-bold">ব্র্যান্ড পার্টনারশিপ</h2>
         <p className="mt-1 text-sm text-muted">
           হাজারো বাংলাদেশি ফুটবল ফ্যানের কাছে পৌঁছাও: ম্যাচ স্পনসরশিপ, শেয়ার কার্ডে লোগো, সাপ্তাহিক পুরস্কার। প্রতিটা ক্যাম্পেইনের impression আর ক্লিকের রিপোর্ট পাবে।
         </p>

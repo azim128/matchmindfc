@@ -14,7 +14,7 @@ export function PhoneLookup() {
   const [pending, start] = useTransition();
   return (
     <section className="card p-4">
-      <h2 className="mb-2 font-semibold">{bn.me.lookup}</h2>
+      <h2 className="mb-3 font-display text-lg font-bold">{bn.me.lookup}</h2>
       <form
         className="flex gap-2"
         onSubmit={(e) => {

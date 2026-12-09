@@ -12,16 +12,16 @@ function Bars({ row, homeName, awayName, live }: { row: SplitRow | null; homeNam
   const total = row?.total ?? 0;
   const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
   const items = [
-    { label: `${homeName} ${bn.match.homeWin}`, v: pct(row?.home_win ?? 0), c: "bg-primary" },
-    { label: bn.match.draw, v: pct(row?.draw ?? 0), c: "bg-muted" },
-    { label: `${awayName} ${bn.match.awayWin}`, v: pct(row?.away_win ?? 0), c: "bg-accent" },
+    { label: `${homeName} ${bn.match.homeWin}`, v: pct(row?.home_win ?? 0), c: "bg-accent" },
+    { label: bn.match.draw, v: pct(row?.draw ?? 0), c: "bg-muted/70" },
+    { label: `${awayName} ${bn.match.awayWin}`, v: pct(row?.away_win ?? 0), c: "bg-primary" },
   ];
   return (
     <div className="card p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-bold">{bn.match.split}</h2>
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="font-display text-xl font-bold">{bn.match.split}</h2>
         <span className="flex items-center gap-1.5 text-sm text-muted">
-          {live && <span className="h-2 w-2 animate-pulse rounded-full bg-primary" aria-label="live" />}
+          {live && <span className="h-2 w-2 animate-pulse rounded-full bg-win" aria-label="live" />}
           {bn.match.predictedBy(toBn(total))}
         </span>
       </div>
@@ -30,9 +30,9 @@ function Bars({ row, homeName, awayName, live }: { row: SplitRow | null; homeNam
           <div key={it.label}>
             <div className="mb-0.5 flex justify-between text-sm">
               <span>{it.label}</span>
-              <span className="font-semibold">{toBn(it.v)}%</span>
+              <span className="font-display text-lg font-bold">{toBn(it.v)}%</span>
             </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-surface-2">
+            <div className="h-3 overflow-hidden rounded-full bg-bg/70">
               <div className={`h-full ${it.c} transition-all duration-500`} style={{ width: `${it.v}%` }} />
             </div>
           </div>

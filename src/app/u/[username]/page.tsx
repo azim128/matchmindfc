@@ -32,17 +32,17 @@ export default async function Profile({ params }: Props) {
   const scored = items.filter((i) => i.points !== null).length;
   return (
     <div className="space-y-4">
-      <section className="card p-5 text-center">
-        <div className="mx-auto mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-surface-2 text-2xl font-bold">{u.name.slice(0, 1)}</div>
-        <h1 className="text-xl font-bold">{u.name}</h1>
+      <section className="ticket pitch-lines px-5 pb-5 pt-6 text-center">
+        <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-accent font-display text-4xl font-extrabold text-bg ring-4 ring-accent/25">{u.name.slice(0, 1)}</div>
+        <h1 className="font-display text-[28px] font-extrabold leading-none">{u.name}</h1>
         <p className="text-sm text-muted">@{u.username}</p>
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <div><p className="text-xs text-muted">র‍্যাংক</p><p className="text-xl font-bold">{rank ? `#${toBn(rank.rank)}` : "–"}</p></div>
-          <div><p className="text-xs text-muted">পয়েন্ট</p><p className="text-xl font-bold text-accent">{toBn(rank?.points ?? 0)}</p></div>
-          <div><p className="text-xs text-muted">সঠিকের হার</p><p className="text-xl font-bold">{scored ? `${toBn(Math.round((correct / scored) * 100))}%` : "–"}</p></div>
+        <div className="mt-5 grid grid-cols-3 divide-x divide-line rounded-2xl border border-line bg-bg/50 py-3">
+          <div><p className="text-xs text-muted">র‍্যাংক</p><p className="font-display text-2xl font-extrabold">{rank ? toBn(rank.rank) : "–"}</p></div>
+          <div><p className="text-xs text-muted">পয়েন্ট</p><p className="font-display text-2xl font-extrabold text-accent">{toBn(rank?.points ?? 0)}</p></div>
+          <div><p className="text-xs text-muted">সঠিকের হার</p><p className="font-display text-2xl font-extrabold">{scored ? `${toBn(Math.round((correct / scored) * 100))}%` : "–"}</p></div>
         </div>
       </section>
-      <h2 className="font-bold">সাম্প্রতিক প্রেডিকশন</h2>
+      <h2 className="font-display text-[22px] font-bold">সাম্প্রতিক প্রেডিকশন</h2>
       {items.length ? <PredictionList items={items} /> : <p className="card p-4 text-center text-muted">এখনো কোনো শেষ হওয়া ম্যাচ নেই</p>}
     </div>
   );

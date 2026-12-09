@@ -18,12 +18,16 @@ async function fonts(): Promise<Font[]> {
     const b = await readFile(path.join(ASSETS, "fonts", f));
     return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
   };
-  fontCache = await Promise.all(
-    ([400, 600, 700] as const).flatMap((w) => [
+  fontCache = await Promise.all([
+    ...([400, 600, 700] as const).flatMap((w) => [
       load(`hind-siliguri-latin-${w}-normal.woff`).then((data) => ({ name: "Hind", data, weight: w, style: "normal" as const })),
       load(`hind-siliguri-bengali-${w}-normal.woff`).then((data) => ({ name: "HindBn", data, weight: w, style: "normal" as const })),
     ]),
-  );
+    ...([700] as const).flatMap((w) => [
+      load(`anek-bangla-latin-800-normal.woff`).then((data) => ({ name: "Anek", data, weight: w, style: "normal" as const })),
+      load(`anek-bangla-bengali-800-normal.woff`).then((data) => ({ name: "AnekBn", data, weight: w, style: "normal" as const })),
+    ]),
+  ]);
   return fontCache;
 }
 
@@ -65,7 +69,7 @@ export const CARD_SIZES: Record<CardFormat, { width: number; height: number }> =
   square: { width: 1080, height: 1080 },
 };
 
-const C = { bg: "#0B1220", surface: "#131C2E", primary: "#22C55E", accent: "#FACC15", danger: "#EF4444", text: "#F8FAFC", muted: "#94A3B8" };
+const C = { bg: "#072619", surface: "#0c3424", primary: "#f0444a", accent: "#ffd447", danger: "#f0444a", text: "#eef5ef", muted: "#9cbcad", win: "#ffd447" };
 
 /** Latin-only names render fine; anything else falls back to a safe label. */
 export function safeName(name: string, username: string) {
@@ -90,7 +94,7 @@ function Team({ t, size }: { t: CardTeam; size: number }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={t.logoUrl} width={size} height={size} style={{ objectFit: "contain" }} alt="" />
       ) : (
-        <div style={{ display: "flex", width: size, height: size, borderRadius: size, background: t.color, alignItems: "center", justifyContent: "center", color: "white", fontSize: size * 0.32, fontWeight: 700 }}>
+        <div style={{ display: "flex", width: size, height: size, borderRadius: size, background: t.color, border: "4px solid rgba(238,245,239,.85)", alignItems: "center", justifyContent: "center", color: "white", fontSize: size * 0.3, fontWeight: 700 }}>
           {t.shortName}
         </div>
       )}
@@ -122,11 +126,11 @@ export async function renderCard(data: CardData, format: CardFormat, opts: { hea
   const scoreSize = (vertical ? 190 : 150) * (format === "square" ? 0.85 : 1);
 
   const badgeEl = badge ? (
-    <div style={{ display: "flex", alignItems: "center", gap: 14 * s, background: data.points! > 0 ? C.primary : C.danger, borderRadius: 999, padding: `${10 * s}px ${28 * s}px`, marginTop: 18 * s }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 14 * s, background: data.points! > 0 ? C.accent : C.danger, borderRadius: 999, padding: `${10 * s}px ${28 * s}px`, marginTop: 18 * s }}>
       <Img i={badge} scale={s * 0.9} />
       {data.points! > 0 && (
         <div style={{ display: "flex", alignItems: "center", gap: 6 * s }}>
-          <span style={{ fontSize: 40 * s, fontWeight: 700, color: "#052E16" }}>+{toBn(data.points!)}</span>
+          <span style={{ fontFamily: "Anek, AnekBn", fontSize: 44 * s, fontWeight: 700, color: "#072619" }}>+{toBn(data.points!)}</span>
           <Img i={ptsImg} scale={s * 0.9} />
         </div>
       )}
@@ -142,7 +146,7 @@ export async function renderCard(data: CardData, format: CardFormat, opts: { hea
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "space-between",
-        background: `radial-gradient(circle at 50% 30%, #12304a 0%, ${C.bg} 60%)`,
+        background: `radial-gradient(circle at 50% 38%, #165a3d 0%, ${C.bg} 62%)`,
         fontFamily: "Hind, HindBn",
         color: C.text,
         padding: vertical ? 80 : 44,
@@ -155,10 +159,10 @@ export async function renderCard(data: CardData, format: CardFormat, opts: { hea
 
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
         <Img i={my} scale={s * 0.75} />
-        <div style={{ display: "flex", fontSize: 32 * s, fontWeight: 600, color: C.accent, marginBottom: 12 * s }}>{data.playerName}</div>
+        <div style={{ display: "flex", fontSize: 34 * s, fontWeight: 700, color: C.accent, marginBottom: 16 * s }}>{data.playerName}</div>
         <div style={{ display: "flex", flexDirection: vertical && format === "story" ? "column" : "row", alignItems: "center", gap: vertical ? 30 : 20 }}>
           <Team t={data.home} size={teamSize} />
-          <div style={{ display: "flex", fontSize: scoreSize, fontWeight: 700, color: C.text, lineHeight: 1, padding: "0 10px" }}>
+          <div style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: scoreSize, fontWeight: 700, color: C.accent, lineHeight: 1, padding: `${scoreSize * 0.12}px ${scoreSize * 0.22}px`, background: "#04170f", border: "2px solid #0f3a28", borderRadius: 24 }}>
             {toBn(data.homeScore)}-{toBn(data.awayScore)}
           </div>
           <Team t={data.away} size={teamSize} />
@@ -199,14 +203,14 @@ export async function renderCard(data: CardData, format: CardFormat, opts: { hea
 export async function renderMatchCard(m: { home: CardTeam; away: CardTeam; competition: string; kickoffAt: Date }) {
   const [cta, free, logo] = await Promise.all([textImg("match-cta"), textImg("free-game"), logoData()]);
   const node = (
-    <div style={{ width: 1200, height: 630, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: 44, background: `radial-gradient(circle at 50% 40%, #12304a 0%, ${C.bg} 62%)`, fontFamily: "Hind, HindBn", color: C.text }}>
+    <div style={{ width: 1200, height: 630, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: 44, background: `radial-gradient(circle at 50% 42%, #165a3d 0%, ${C.bg} 62%)`, fontFamily: "Hind, HindBn", color: C.text }}>
       <div style={{ display: "flex", width: "100%", justifyContent: "space-between", fontSize: 26, color: C.muted }}>
         <span style={{ display: "flex" }}>{m.competition}</span>
         <span style={{ display: "flex" }}>{englishKickoff(m.kickoffAt)}</span>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 40 }}>
         <Team t={m.home} size={140} />
-        <div style={{ display: "flex", fontSize: 80, fontWeight: 700, color: C.muted }}>VS</div>
+        <div style={{ display: "flex", fontSize: 72, fontWeight: 700, color: C.muted }}>VS</div>
         <Team t={m.away} size={140} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>

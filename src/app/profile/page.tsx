@@ -11,7 +11,8 @@ export default async function ProfilePage() {
   const u = await getCurrentUser();
   if (!u) {
     return (
-      <div className="card space-y-3 p-6 text-center">
+      <div className="ticket space-y-3 px-5 py-8 text-center">
+        <h1 className="font-display text-[26px] font-extrabold leading-none">তোমার প্রোফাইল</h1>
         <p className="text-muted">অ্যাকাউন্ট খুললে যেকোনো ফোন থেকে খেলতে পারবে, পয়েন্ট থাকবে এক জায়গায়।</p>
         <Link href="/signup?next=/profile" className="btn btn-primary w-full">{bn.auth.signup}</Link>
         <Link href="/login?next=/profile" className="btn btn-ghost w-full">{bn.auth.login}</Link>
@@ -20,8 +21,14 @@ export default async function ProfilePage() {
   }
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">{u.name}</h1>
-      <Link href={`/u/${u.username}`} className="btn btn-ghost w-full">আমার পাবলিক প্রোফাইল (@{u.username})</Link>
+      <div className="flex items-center gap-4">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent font-display text-3xl font-extrabold text-bg">{u.name.slice(0, 1)}</span>
+        <div>
+          <h1 className="font-display text-[26px] font-extrabold leading-none">{u.name}</h1>
+          <p className="mt-1 text-sm text-muted">@{u.username}{u.role === "admin" ? ", অ্যাডমিন" : ""}</p>
+        </div>
+      </div>
+      <Link href={`/u/${u.username}`} className="btn btn-ghost w-full">আমার পাবলিক প্রোফাইল দেখো</Link>
       {u.via === "account" ? (
         <>
           <ProfileForm name={u.name} username={u.username} />

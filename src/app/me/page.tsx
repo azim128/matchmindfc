@@ -14,8 +14,8 @@ export default async function Me() {
   if (!user) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-bold">{bn.me.title}</h1>
-        <div className="card p-6 text-center">
+        <h1 className="font-display text-[30px] font-extrabold leading-none">{bn.me.title}</h1>
+        <div className="rounded-2xl border border-dashed border-line px-5 py-10 text-center">
           <p className="mb-4 text-muted">{bn.me.empty}</p>
           <Link href="/" className="btn btn-primary">{bn.predict.cta}</Link>
         </div>
@@ -27,14 +27,14 @@ export default async function Me() {
   const [items, rank] = await Promise.all([getUserPredictionsList(user.id), getUserRank(user.id)]);
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">{bn.me.title}</h1>
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="card p-3"><p className="text-xs text-muted">{bn.me.total}</p><p className="text-2xl font-bold text-accent">{toBn(rank?.points ?? 0)}</p></div>
-        <div className="card p-3"><p className="text-xs text-muted">{bn.me.rank}</p><p className="text-2xl font-bold">{rank ? `#${toBn(rank.rank)}` : "–"}</p></div>
-        <div className="card p-3"><p className="text-xs text-muted">প্রেডিকশন</p><p className="text-2xl font-bold">{toBn(items.length)}</p></div>
+      <h1 className="font-display text-[30px] font-extrabold leading-none">{bn.me.title}</h1>
+      <div className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-2xl border border-line bg-surface text-center">
+        <div className="px-2 py-3"><p className="font-display text-3xl font-extrabold text-accent">{toBn(rank?.points ?? 0)}</p><p className="text-xs text-muted">{bn.me.total}</p></div>
+        <div className="px-2 py-3"><p className="font-display text-3xl font-extrabold">{rank ? toBn(rank.rank) : "–"}</p><p className="text-xs text-muted">{bn.me.rank}</p></div>
+        <div className="px-2 py-3"><p className="font-display text-3xl font-extrabold">{toBn(items.length)}</p><p className="text-xs text-muted">প্রেডিকশন</p></div>
       </div>
       {items.length ? <PredictionList items={items} showShare /> : (
-        <div className="card p-6 text-center"><p className="mb-4 text-muted">{bn.me.empty}</p><Link href="/" className="btn btn-primary">{bn.predict.cta}</Link></div>
+        <div className="rounded-2xl border border-dashed border-line px-5 py-10 text-center"><p className="mb-4 text-muted">{bn.me.empty}</p><Link href="/" className="btn btn-primary">{bn.predict.cta}</Link></div>
       )}
       {user.via === "guest" && (
         <p className="card p-4 text-sm text-muted">

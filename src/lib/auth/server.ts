@@ -19,7 +19,10 @@ export function getAuth(): NeonAuth {
     }
     instance = createNeonAuth({
       baseUrl: process.env.NEON_AUTH_BASE_URL!,
-      cookies: { secret: process.env.NEON_AUTH_COOKIE_SECRET!, sessionDataTtl: 300 },
+      // lax, not the default strict: fans arrive from Facebook/WhatsApp links, and a strict
+      // cookie is not sent on that first cross-site visit, so they would look signed out.
+      cookies: { secret: process.env.NEON_AUTH_COOKIE_SECRET!, sessionDataTtl: 300, sameSite: "lax" },
+      logLevel: "error",
     });
   }
   return instance;
