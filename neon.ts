@@ -8,7 +8,7 @@ export default defineConfig({
     realtime: {
       allowedOrigins: [
         "http://localhost:3000",
-        ...(process.env.NEXT_PUBLIC_SITE_URL ? [process.env.NEXT_PUBLIC_SITE_URL] : []),
+        "https://matchmindfc-azim128s-projects.vercel.app",
       ],
     },
   },
