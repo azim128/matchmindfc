@@ -76,7 +76,7 @@ export default async function SharedPrediction({ params, searchParams }: Props) 
       {mine ? (
         <section className="space-y-3">
           <h1 className="font-display text-2xl font-bold">{bn.share.title}</h1>
-          <ShareButtons predictionId={id} matchId={m.id} url={url} text={text} refUserId={viewer?.id} />
+          <ShareButtons cardBase={`/api/card/${id}`} matchId={m.id} url={url} text={text} refUserId={viewer?.id} />
         </section>
       ) : (
         <Link href={`/match/${m.slug}`} className="btn btn-primary w-full font-display text-xl">{bn.share.youToo}</Link>

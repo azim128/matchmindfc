@@ -30,6 +30,7 @@ export type MatchView = {
   videoUrl: string | null;
   previewBn: string | null;
   sponsorId: string | null;
+  roundId: string | null;
   resultVersion: number;
   competition: { id: string; slug: string; nameBn: string; nameEn: string; logoUrl: string | null };
   home: { id: string; nameEn: string; nameBn: string; shortName: string; logoUrl: string | null; color: string };
@@ -45,7 +46,7 @@ const teamCols = (t: typeof home | typeof away) => ({
   color: t.color,
 });
 
-function matchSelect() {
+export function matchSelect() {
   return db
     .select({
       id: matches.id,
@@ -58,6 +59,7 @@ function matchSelect() {
       videoUrl: matches.videoUrl,
       previewBn: matches.previewBn,
       sponsorId: matches.sponsorId,
+      roundId: matches.roundId,
       resultVersion: matches.resultVersion,
       competition: {
         id: competitions.id,
@@ -96,7 +98,7 @@ const recentCached = unstable_cache(
 );
 
 // unstable_cache returns JSON, so Dates come back as strings.
-const hydrate = (m: MatchView): MatchView => ({ ...m, kickoffAt: new Date(m.kickoffAt) });
+export const hydrate = (m: MatchView): MatchView => ({ ...m, kickoffAt: new Date(m.kickoffAt) });
 export const getUpcomingMatches = async () => (await upcomingCached()).map(hydrate);
 export const getRecentResults = async () => (await recentCached()).map(hydrate);
 
@@ -249,6 +251,10 @@ export async function getUserPredictionsList(userId: string, limit = 100) {
     .limit(limit);
   const ms = await Promise.all(rows.map((r) => getMatchById(r.matchId)));
   return rows.map((r, i) => ({ ...r.p, match: ms[i]! })).filter((r) => r.match);
+}
+
+export async function getUserById(id: string) {
+  return (await db.query.users.findFirst({ where: eq(users.id, id) })) ?? null;
 }
 
 export async function getUserByUsername(username: string) {

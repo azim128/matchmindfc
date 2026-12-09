@@ -1,10 +1,10 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { competitions, featuredVideos, matches, prizes, sponsorPlacements, sponsors, teams, users } from "@/db/schema";
+import { competitions, featuredVideos, matches, prizes, rounds, sponsorPlacements, sponsors, teams, users } from "@/db/schema";
 import { setResultCore } from "@/lib/results";
 import { requireAdmin } from "@/lib/session";
 import { uploadImage } from "@/lib/storage";
@@ -78,6 +78,7 @@ export async function upsertMatch(_p: unknown, f: FormData): Promise<R> {
     videoUrl: str(f, "videoUrl"),
     previewBn: str(f, "previewBn"),
     sponsorId: str(f, "sponsorId"),
+    roundId: str(f, "roundId"),
     status: (str(f, "status") as "scheduled" | "postponed" | "live" | null) ?? "scheduled",
   };
   const id = str(f, "id");
@@ -108,6 +109,52 @@ export async function setResult(_p: unknown, f: FormData): Promise<R> {
   bust();
   revalidatePath("/admin/results");
   return { ok: true, message: `ফলাফল সেভ, ${updated}টা প্রেডিকশনের পয়েন্ট হিসাব হয়েছে` };
+}
+
+// ---------- Batches (rounds) ----------
+
+function slugify(v: string) {
+  return v
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
+
+export async function upsertRound(_p: unknown, f: FormData): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  const titleBn = str(f, "titleBn");
+  if (!titleBn) return { ok: false, error: "ব্যাচের নাম দাও (যেমন UCL নাইট ৬)" };
+  const titleEn = str(f, "titleEn");
+  const slugIn = str(f, "slug") ?? (titleEn ? slugify(titleEn) : null);
+  if (!slugIn) return { ok: false, error: "ইংরেজি নাম বা slug দাও (লিংকের জন্য)" };
+  const values = {
+    titleBn,
+    titleEn,
+    subtitleBn: str(f, "subtitleBn"),
+    slug: slugify(slugIn),
+    competitionId: str(f, "competitionId"),
+    sponsorId: str(f, "sponsorId"),
+    isFeatured: bool(f, "isFeatured"),
+    sortOrder: Number(str(f, "sortOrder") ?? 0),
+  };
+  try {
+    const id = str(f, "id");
+    let roundId = id;
+    if (id) await db.update(rounds).set(values).where(eq(rounds.id, id));
+    else roundId = (await db.insert(rounds).values(values).returning({ id: rounds.id }))[0].id;
+    // Matches ticked in the form belong to this batch; unticked ones leave it.
+    const picked = f.getAll("matchIds").map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x));
+    await db.update(matches).set({ roundId: null }).where(eq(matches.roundId, roundId!));
+    if (picked.length) await db.update(matches).set({ roundId }).where(inArray(matches.id, picked));
+  } catch (e) {
+    const msg = (e as Error).message;
+    return { ok: false, error: msg.includes("rounds_slug_unique") ? "এই slug আগেই আছে, অন্যটা দাও" : msg };
+  }
+  bust();
+  revalidatePath("/admin/rounds");
+  return { ok: true, message: "ব্যাচ সেভ হয়েছে" };
 }
 
 // ---------- Teams & competitions ----------

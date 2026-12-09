@@ -225,3 +225,86 @@ export async function renderMatchCard(m: { home: CardTeam; away: CardTeam; compe
   );
   return new ImageResponse(node, { width: 1200, height: 630, fonts: await fonts() });
 }
+
+export type RoundCardRow = { home: CardTeam; away: CardTeam; homeScore: number; awayScore: number; points: number | null };
+export type RoundCardData = { title: string; playerName: string; rows: RoundCardRow[]; totalPoints: number | null; sponsor?: { name: string; logoUrl: string | null } | null };
+
+function SmallCrest({ t, size }: { t: CardTeam; size: number }) {
+  return t.logoUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={t.logoUrl} width={size} height={size} style={{ objectFit: "contain" }} alt="" />
+  ) : (
+    <div style={{ display: "flex", width: size, height: size, borderRadius: size, background: t.color, border: "3px solid rgba(238,245,239,.85)", alignItems: "center", justifyContent: "center", color: "white", fontSize: size * 0.32, fontWeight: 700 }}>
+      {t.shortName}
+    </div>
+  );
+}
+
+/** Share image for a whole batch: title, player, one row per match with the predicted score. */
+export async function renderRoundCard(data: RoundCardData, format: CardFormat, opts: { headers?: Record<string, string> } = {}) {
+  const [cta, logo, ptsImg] = await Promise.all([textImg("predict-cta"), logoData(), textImg("points")]);
+  const { width, height } = CARD_SIZES[format];
+  const vertical = format !== "og";
+  const maxRows = format === "og" ? 4 : format === "square" ? 5 : 8;
+  const rows = data.rows.slice(0, maxRows);
+  const more = data.rows.length - rows.length;
+  const s = format === "story" ? 1.35 : format === "square" ? 1.05 : 1;
+  const rowH = (format === "og" ? 84 : 112) * (format === "story" ? 1.1 : 1);
+  const crest = Math.round(rowH * 0.56);
+  const nameSize = Math.round(rowH * 0.27);
+
+  const node = (
+    <div style={{ width, height, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: vertical ? 72 : 40, background: `radial-gradient(circle at 50% 30%, #165a3d 0%, ${C.bg} 64%)`, fontFamily: "Hind, HindBn", color: C.text }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: 46 * s, fontWeight: 700, color: C.text, lineHeight: 1.1, textAlign: "center" }}>{data.title}</div>
+        <div style={{ display: "flex", fontSize: 28 * s, fontWeight: 700, color: C.accent, marginTop: 6 * s }}>{data.playerName}</div>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: format === "og" ? 10 : 16, padding: vertical ? "0 8px" : "0 60px" }}>
+        {rows.map((r, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", height: rowH, padding: "0 20px", background: "rgba(4,23,15,.55)", border: "2px solid #1f5a42", borderRadius: 20 }}>
+            <div style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "flex-end", gap: 14 }}>
+              <span style={{ display: "flex", fontSize: nameSize, fontWeight: 700, textAlign: "right" }}>{r.home.nameEn}</span>
+              <SmallCrest t={r.home} size={crest} />
+            </div>
+            <div style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: rowH * 0.56, fontWeight: 700, color: C.accent, padding: "0 26px", lineHeight: 1 }}>
+              {toBn(r.homeScore)}-{toBn(r.awayScore)}
+            </div>
+            <div style={{ display: "flex", flex: 1, alignItems: "center", gap: 14 }}>
+              <SmallCrest t={r.away} size={crest} />
+              <span style={{ display: "flex", fontSize: nameSize, fontWeight: 700 }}>{r.away.nameEn}</span>
+            </div>
+            {data.totalPoints !== null && (
+              <div style={{ display: "flex", width: rowH * 0.9, justifyContent: "flex-end", fontFamily: "Anek, AnekBn", fontSize: rowH * 0.36, fontWeight: 700, color: r.points ? C.accent : C.muted }}>
+                {r.points === null ? "" : r.points ? `+${toBn(r.points)}` : "০"}
+              </div>
+            )}
+          </div>
+        ))}
+        {more > 0 && <div style={{ display: "flex", justifyContent: "center", fontSize: 26 * s, color: C.muted }}>+{toBn(more)} more</div>}
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 * s }}>
+        {data.totalPoints !== null && (
+          <div style={{ display: "flex", alignItems: "center", gap: 12 * s, background: C.accent, borderRadius: 999, padding: `${8 * s}px ${26 * s}px` }}>
+            <span style={{ fontFamily: "Anek, AnekBn", fontSize: 40 * s, fontWeight: 700, color: "#072619" }}>{toBn(data.totalPoints)}</span>
+            <Img i={ptsImg} scale={s * 0.85} />
+          </div>
+        )}
+        <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logo} width={50 * s} height={50 * s} alt="" />
+            <span style={{ display: "flex", fontSize: 28 * s, fontWeight: 700 }}>MatchMind FC</span>
+          </div>
+          {data.sponsor ? (
+            <span style={{ display: "flex", fontSize: 22 * s, color: C.muted }}>Sponsored by {data.sponsor.name}</span>
+          ) : (
+            <Img i={cta} scale={s * 0.7} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+  return new ImageResponse(node, { width, height, fonts: await fonts(), headers: opts.headers });
+}

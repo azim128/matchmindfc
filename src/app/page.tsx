@@ -14,6 +14,8 @@ import {
   getUserPredictionsForMatches,
 } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/session";
+import { getActiveRounds } from "@/lib/rounds";
+import { RoundBlock } from "@/components/RoundBlock";
 import { MatchCard, MatchCardSkeleton } from "@/components/MatchCard";
 import { SponsorSlot } from "@/components/SponsorSlot";
 import { LiteVideo } from "@/components/LiteVideo";
@@ -62,16 +64,24 @@ function SectionTitle({ children, href, more }: { children: React.ReactNode; hre
 }
 
 async function Matches({ league }: { league?: string }) {
-  const [all, user, comps] = await Promise.all([getUpcomingMatches(), getCurrentUser(), getCompetitions()]);
-  const list = league ? all.filter((m) => m.competition.slug === league) : all;
-  const preds = user && list.length ? await getUserPredictionsForMatches(user.id, list.map((m) => m.id)) : new Map();
-  const sponsors = await Promise.all(list.map((m) => getMatchSponsor(m.id, m.sponsorId).catch(() => null)));
+  const [allMatches, allRounds, user, comps] = await Promise.all([getUpcomingMatches(), getActiveRounds(), getCurrentUser(), getCompetitions()]);
+  const inLeague = (slug?: string | null) => !league || slug === league;
+  const rounds = allRounds.filter((r) => !league || r.competition?.slug === league || r.matches.some((m) => m.competition.slug === league));
+  const singles = allMatches.filter((m) => !m.roundId && inLeague(m.competition.slug));
+  const preds = user && singles.length ? await getUserPredictionsForMatches(user.id, singles.map((m) => m.id)) : new Map();
+  const sponsors = await Promise.all(singles.map((m) => getMatchSponsor(m.id, m.sponsorId).catch(() => null)));
   const player = user ? { name: user.name, via: user.via } : null;
   const toPred = (id: string) => {
     const p = preds.get(id);
     return p ? { id: p.id, homeScore: p.homeScore, awayScore: p.awayScore, points: p.points } : null;
   };
-  const [hero, ...rest] = list;
+
+  // The top ticket: a featured batch, else a featured or next single match.
+  const heroRound = !league ? rounds.find((r) => r.isFeatured) ?? null : null;
+  const heroMatch = !heroRound && !league ? singles[0] ?? null : null;
+  const otherRounds = rounds.filter((r) => r !== heroRound);
+  const otherSingles = singles.filter((m) => m !== heroMatch);
+  const nothing = !heroRound && !heroMatch && !otherRounds.length && !otherSingles.length;
 
   const chip = (href: string, label: string, on: boolean) => (
     <Link
@@ -90,35 +100,40 @@ async function Matches({ league }: { league?: string }) {
       <section>
         <p className="mb-1 text-sm text-muted">{user ? `স্বাগতম, ${user.name}` : "স্কোর মিলিয়ে পয়েন্ট জেতো, একদম ফ্রি"}</p>
         <h1 className="mb-4 font-display text-[30px] font-extrabold leading-[1.05]">
-          {hero ? "আজকের বড় ম্যাচ" : "শিগগিরই নতুন ম্যাচ"}
+          {heroRound ? "এই সপ্তাহের বড় ব্যাচ" : heroMatch ? "আজকের বড় ম্যাচ" : league ? "লিগের ম্যাচ" : "শিগগিরই নতুন ম্যাচ"}
         </h1>
-        {hero ? (
-          <MatchCard m={hero} featured player={player} sponsor={sponsors[0]} prediction={toPred(hero.id)} />
-        ) : (
+        <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4">
+          {chip("/", bn.home.all, !league)}
+          {comps.map((c) => chip(`/?league=${c.slug}`, c.nameBn, league === c.slug))}
+        </div>
+        {heroRound && <RoundBlock round={heroRound} user={user} featured />}
+        {heroMatch && <MatchCard m={heroMatch} featured player={player} sponsor={sponsors[singles.indexOf(heroMatch)]} prediction={toPred(heroMatch.id)} />}
+        {nothing && (
           <div className="ticket px-5 py-8 text-center">
-            <p className="text-muted">{bn.home.noMatches}</p>
+            <p className="text-muted">{league ? "এই লিগে এখন কোনো ম্যাচ নেই" : bn.home.noMatches}</p>
           </div>
         )}
       </section>
 
-      {all.length > 1 && (
+      {otherRounds.length > 0 && (
         <section>
-          <SectionTitle>সামনের ম্যাচ</SectionTitle>
-          <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4">
-            {chip("/", bn.home.all, !league)}
-            {comps.map((c) => chip(`/?league=${c.slug}`, c.nameBn, league === c.slug))}
+          <SectionTitle>{heroRound ? "আরও ব্যাচ" : "প্রেডিকশন ব্যাচ"}</SectionTitle>
+          <div className="space-y-5">
+            {otherRounds.map((r) => (
+              <RoundBlock key={r.id} round={r} user={user} />
+            ))}
           </div>
-          {rest.length ? (
-            <div className="space-y-5">
-              {rest.map((m, i) => (
-                <MatchCard key={m.id} m={m} player={player} sponsor={sponsors[i + 1]} prediction={toPred(m.id)} />
-              ))}
-            </div>
-          ) : (
-            <p className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
-              এই লিগে এখন আর কোনো ম্যাচ নেই
-            </p>
-          )}
+        </section>
+      )}
+
+      {otherSingles.length > 0 && (
+        <section>
+          <SectionTitle>{otherRounds.length || heroRound ? "আরও ম্যাচ" : "সামনের ম্যাচ"}</SectionTitle>
+          <div className="space-y-5">
+            {otherSingles.map((m) => (
+              <MatchCard key={m.id} m={m} player={player} sponsor={sponsors[singles.indexOf(m)]} prediction={toPred(m.id)} />
+            ))}
+          </div>
         </section>
       )}
     </>

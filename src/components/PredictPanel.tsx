@@ -23,7 +23,7 @@ export type PanelMatch = {
 
 export type PanelPrediction = { id: string; homeScore: number; awayScore: number; points: number | null } | null;
 
-function CompactStepper({ value, onChange, label }: { value: number; onChange: (v: number) => void; label: string }) {
+export function CompactStepper({ value, onChange, label }: { value: number; onChange: (v: number) => void; label: string }) {
   const btn = "flex h-11 w-10 items-center justify-center rounded-xl border border-line bg-surface-2 text-chalk active:scale-95 disabled:opacity-35";
   return (
     <div className="flex items-center gap-1.5">
@@ -67,7 +67,7 @@ function Stepper({ value, onChange, label }: { value: number; onChange: (v: numb
   );
 }
 
-function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+export function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -83,7 +83,7 @@ function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () =
   );
 }
 
-function Confetti() {
+export function Confetti() {
   const colors = ["#f0444a", "#ffd447", "#eef5ef", "#6fe3a5"];
   return (
     <div className="pointer-events-none fixed inset-0 z-[60] overflow-hidden" aria-hidden>

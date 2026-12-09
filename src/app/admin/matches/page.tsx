@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { asc } from "drizzle-orm";
 import { db } from "@/db";
-import { competitions, sponsors, teams } from "@/db/schema";
+import { competitions, rounds, sponsors, teams } from "@/db/schema";
 import { upsertMatch } from "@/app/actions/admin";
 import { ActionForm, Field } from "@/components/admin/ActionForm";
 import { bnKickoff } from "@/lib/format";
@@ -13,10 +13,11 @@ function dhakaInput(d: Date) {
 
 export default async function AdminMatches({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
   const editId = (await searchParams).edit;
-  const [comps, allTeams, allSponsors, list, editing] = await Promise.all([
+  const [comps, allTeams, allSponsors, allRounds, list, editing] = await Promise.all([
     db.select().from(competitions).orderBy(asc(competitions.nameEn)),
     db.select().from(teams).orderBy(asc(teams.nameEn)),
     db.select().from(sponsors).orderBy(asc(sponsors.name)),
+    db.select({ id: rounds.id, titleBn: rounds.titleBn }).from(rounds).orderBy(asc(rounds.titleBn)),
     getAllMatchesAdmin(),
     editId ? getMatchById(editId) : null,
   ]);
@@ -48,6 +49,12 @@ export default async function AdminMatches({ searchParams }: { searchParams: Pro
         </Field>
         <Field label="প্রিভিউ/রিভিউ ভিডিও লিংক (YouTube/Facebook)"><input name="videoUrl" className="input" defaultValue={editing?.videoUrl ?? ""} /></Field>
         <Field label="প্রিভিউ লেখা (বাংলা)"><textarea name="previewBn" className="input min-h-20 py-2" defaultValue={editing?.previewBn ?? ""} /></Field>
+        <Field label="ব্যাচ (ঐচ্ছিক)">
+          <select name="roundId" className="input" defaultValue={editing?.roundId ?? ""}>
+            <option value="">কোনো ব্যাচে না (আলাদা ম্যাচ)</option>
+            {allRounds.map((r) => <option key={r.id} value={r.id}>{r.titleBn}</option>)}
+          </select>
+        </Field>
         <Field label="ম্যাচ স্পনসর">
           <select name="sponsorId" className="input" defaultValue={editing?.sponsorId ?? ""}>
             <option value="">নেই</option>

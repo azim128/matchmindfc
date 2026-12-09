@@ -18,6 +18,8 @@ upcoming = [
   ("demo-inter-juve", "seriea", "Inter Milan", "Juventus", 54, False, None, "ডার্বি ডি'ইতালিয়া। ইন্টারের ঘরের মাঠে জুভেন্টাসের কঠিন পরীক্ষা।"),
   ("demo-bay-bvb", "bundesliga", "Bayern Munich", "Borussia Dortmund", 74, False, None, None),
   ("demo-psg-mun", "ucl", "Paris Saint-Germain", "Manchester United", 98, False, None, None),
+  ("demo-ucl-rma-bay", "ucl", "Real Madrid", "Bayern Munich", 97, False, None, None),
+  ("demo-ucl-liv-int", "ucl", "Liverpool", "Inter Milan", 99, False, None, None),
   ("demo-atm-sev", "laliga", "Atletico Madrid", "Sevilla", 100, False, None, None),
 ]
 finished = [
@@ -102,6 +104,19 @@ sql.append("""insert into events (type, match_id, platform, created_at)
 select 'share', m.id, x.p, now() - (random() * interval '4 days')
 from matches m, (values ('whatsapp'),('whatsapp'),('facebook'),('messenger'),('native'),('copy')) x(p)
 where m.slug like 'demo-%' and m.status = 'scheduled'""")
+# Batches: slug ends with '-demo'. (slug, title_bn, title_en, subtitle_bn, league or None, featured, sort, match slugs)
+batches = [
+  ("ucl-night-6-demo", "UCL নাইট ৬", "UCL Night 6", "চ্যাম্পিয়নস লিগের এক রাতের ৩টা বড় ম্যাচ", "ucl", True, 0, ["demo-ucl-rma-bay", "demo-psg-mun", "demo-ucl-liv-int"]),
+  ("laliga-matchday-3-demo", "লা লিগা ম্যাচডে ৩", "La Liga Matchday 3", "এল ক্লাসিকো সহ এই সপ্তাহের লা লিগা", "laliga", False, 1, ["demo-barca-real", "demo-atm-sev"]),
+  ("epl-weekend-demo", "প্রিমিয়ার লিগ উইকেন্ড", "Premier League Weekend", None, "epl", False, 2, ["demo-liv-mci", "demo-ars-che"]),
+]
+for slug, tbn, ten, sub, lg, feat, order, ms in batches:
+    sql.append(f"""insert into rounds (slug, title_bn, title_en, subtitle_bn, competition_id, is_featured, sort_order)
+select {q(slug)}, {q(tbn)}, {q(ten)}, {q(sub) if sub else 'null'}, (select id from competitions where slug = {q(lg)}), {str(feat).lower()}, {order}
+on conflict (slug) do nothing""")
+    sql.append(f"""update matches set round_id = (select id from rounds where slug = {q(slug)}) where slug in ({", ".join(q(m) for m in ms)})""")
+sql.append("update matches set is_featured = false where slug like 'demo-%' and round_id is not null")
+
 sql.append("select (select count(*) from matches where slug like 'demo-%')::int as matches, (select count(*) from users where phone like '0199900%')::int as players, (select count(*) from predictions p join matches m on m.id = p.match_id where m.slug like 'demo-%')::int as predictions")
 
 (out / "demo-data.sql").write_text(";\n\n".join(sql) + ";\n")
@@ -109,6 +124,7 @@ sql.append("select (select count(*) from matches where slug like 'demo-%')::int 
 delete from events where match_id in (select id from matches where slug like 'demo-%');
 delete from prizes where title_bn = 'অফিসিয়াল জার্সি (ডেমো)';
 delete from matches where slug like 'demo-%';
+delete from rounds where slug like '%-demo';
 delete from users where phone like '0199900%' and is_guest;
 delete from sponsors where name = 'Cha Adda (ডেমো)';
 """)

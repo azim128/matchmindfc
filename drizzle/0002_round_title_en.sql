@@ -1,0 +1,1 @@
+ALTER TABLE "rounds" ADD COLUMN "title_en" text;

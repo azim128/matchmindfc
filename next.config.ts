@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
     "/api/card/[id]": ["./assets/**/*", "./public/logo.svg"],
     "/p/[id]/og": ["./assets/**/*", "./public/logo.svg"],
     "/match/[slug]/opengraph-image": ["./assets/**/*", "./public/logo.svg"],
+    "/r/[slug]/s/[userId]/card": ["./assets/**/*", "./public/logo.svg"],
   },
   images: { unoptimized: true },
 };

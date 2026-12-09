@@ -35,6 +35,16 @@ from competitions c, teams h, teams a where c.slug = 'ucl' and h.name_en = 'Pari
 on conflict (slug) do nothing;
 
 insert into matches (slug, competition_id, home_team_id, away_team_id, kickoff_at, status, home_score, away_score, is_featured, preview_bn, video_url, result_version)
+select 'demo-ucl-rma-bay', c.id, h.id, a.id, date_trunc('hour', now()) + interval '97 hours', 'scheduled', null, null, false, null, null, 0
+from competitions c, teams h, teams a where c.slug = 'ucl' and h.name_en = 'Real Madrid' and a.name_en = 'Bayern Munich'
+on conflict (slug) do nothing;
+
+insert into matches (slug, competition_id, home_team_id, away_team_id, kickoff_at, status, home_score, away_score, is_featured, preview_bn, video_url, result_version)
+select 'demo-ucl-liv-int', c.id, h.id, a.id, date_trunc('hour', now()) + interval '99 hours', 'scheduled', null, null, false, null, null, 0
+from competitions c, teams h, teams a where c.slug = 'ucl' and h.name_en = 'Liverpool' and a.name_en = 'Inter Milan'
+on conflict (slug) do nothing;
+
+insert into matches (slug, competition_id, home_team_id, away_team_id, kickoff_at, status, home_score, away_score, is_featured, preview_bn, video_url, result_version)
 select 'demo-atm-sev', c.id, h.id, a.id, date_trunc('hour', now()) + interval '100 hours', 'scheduled', null, null, false, null, null, 0
 from competitions c, teams h, teams a where c.slug = 'laliga' and h.name_en = 'Atletico Madrid' and a.name_en = 'Sevilla'
 on conflict (slug) do nothing;
@@ -221,14 +231,34 @@ from (values
   ('demo-psg-mun', '01999000010', 3, 1),
   ('demo-psg-mun', '01999000011', 0, 3),
   ('demo-psg-mun', '01999000012', 0, 1),
-  ('demo-atm-sev', '01999000002', 1, 0),
-  ('demo-atm-sev', '01999000003', 0, 1),
-  ('demo-atm-sev', '01999000004', 2, 1),
+  ('demo-ucl-rma-bay', '01999000002', 1, 0),
+  ('demo-ucl-rma-bay', '01999000003', 0, 1),
+  ('demo-ucl-rma-bay', '01999000004', 2, 1),
+  ('demo-ucl-rma-bay', '01999000006', 1, 0),
+  ('demo-ucl-rma-bay', '01999000007', 1, 0),
+  ('demo-ucl-rma-bay', '01999000009', 1, 0),
+  ('demo-ucl-rma-bay', '01999000012', 1, 1),
+  ('demo-ucl-rma-bay', '01999000013', 3, 0),
+  ('demo-ucl-liv-int', '01999000000', 0, 1),
+  ('demo-ucl-liv-int', '01999000001', 0, 3),
+  ('demo-ucl-liv-int', '01999000002', 1, 2),
+  ('demo-ucl-liv-int', '01999000003', 2, 0),
+  ('demo-ucl-liv-int', '01999000007', 2, 2),
+  ('demo-ucl-liv-int', '01999000008', 1, 0),
+  ('demo-ucl-liv-int', '01999000009', 3, 3),
+  ('demo-ucl-liv-int', '01999000011', 1, 0),
+  ('demo-ucl-liv-int', '01999000013', 3, 3),
+  ('demo-atm-sev', '01999000001', 0, 0),
+  ('demo-atm-sev', '01999000003', 2, 3),
+  ('demo-atm-sev', '01999000005', 3, 1),
   ('demo-atm-sev', '01999000006', 1, 0),
-  ('demo-atm-sev', '01999000007', 1, 0),
-  ('demo-atm-sev', '01999000009', 1, 0),
-  ('demo-atm-sev', '01999000012', 1, 1),
-  ('demo-atm-sev', '01999000013', 3, 0)
+  ('demo-atm-sev', '01999000007', 0, 1),
+  ('demo-atm-sev', '01999000008', 1, 2),
+  ('demo-atm-sev', '01999000009', 0, 1),
+  ('demo-atm-sev', '01999000010', 1, 0),
+  ('demo-atm-sev', '01999000011', 0, 1),
+  ('demo-atm-sev', '01999000012', 3, 0),
+  ('demo-atm-sev', '01999000013', 0, 0)
 ) as v(slug, phone, hs, as_)
 join matches m on m.slug = v.slug
 join users u on u.phone = v.phone
@@ -256,5 +286,25 @@ insert into events (type, match_id, platform, created_at)
 select 'share', m.id, x.p, now() - (random() * interval '4 days')
 from matches m, (values ('whatsapp'),('whatsapp'),('facebook'),('messenger'),('native'),('copy')) x(p)
 where m.slug like 'demo-%' and m.status = 'scheduled';
+
+insert into rounds (slug, title_bn, title_en, subtitle_bn, competition_id, is_featured, sort_order)
+select 'ucl-night-6-demo', 'UCL নাইট ৬', 'UCL Night 6', 'চ্যাম্পিয়নস লিগের এক রাতের ৩টা বড় ম্যাচ', (select id from competitions where slug = 'ucl'), true, 0
+on conflict (slug) do nothing;
+
+update matches set round_id = (select id from rounds where slug = 'ucl-night-6-demo') where slug in ('demo-ucl-rma-bay', 'demo-psg-mun', 'demo-ucl-liv-int');
+
+insert into rounds (slug, title_bn, title_en, subtitle_bn, competition_id, is_featured, sort_order)
+select 'laliga-matchday-3-demo', 'লা লিগা ম্যাচডে ৩', 'La Liga Matchday 3', 'এল ক্লাসিকো সহ এই সপ্তাহের লা লিগা', (select id from competitions where slug = 'laliga'), false, 1
+on conflict (slug) do nothing;
+
+update matches set round_id = (select id from rounds where slug = 'laliga-matchday-3-demo') where slug in ('demo-barca-real', 'demo-atm-sev');
+
+insert into rounds (slug, title_bn, title_en, subtitle_bn, competition_id, is_featured, sort_order)
+select 'epl-weekend-demo', 'প্রিমিয়ার লিগ উইকেন্ড', 'Premier League Weekend', null, (select id from competitions where slug = 'epl'), false, 2
+on conflict (slug) do nothing;
+
+update matches set round_id = (select id from rounds where slug = 'epl-weekend-demo') where slug in ('demo-liv-mci', 'demo-ars-che');
+
+update matches set is_featured = false where slug like 'demo-%' and round_id is not null;
 
 select (select count(*) from matches where slug like 'demo-%')::int as matches, (select count(*) from users where phone like '0199900%')::int as players, (select count(*) from predictions p join matches m on m.id = p.match_id where m.slug like 'demo-%')::int as predictions;

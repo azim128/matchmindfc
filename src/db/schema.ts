@@ -77,6 +77,24 @@ export const sponsors = pgTable("sponsors", {
   isActive: boolean("is_active").notNull().default(true),
 });
 
+/**
+ * A batch of matches fans predict together, e.g. "UCL নাইট ৬" or "লা লিগা ম্যাচডে ৩".
+ * A batch can hold one match or many. Each match still locks at its own kickoff.
+ */
+export const rounds = pgTable("rounds", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  titleBn: text("title_bn").notNull(),
+  /** English title for share images, which can't render Bangla conjuncts. */
+  titleEn: text("title_en"),
+  subtitleBn: text("subtitle_bn"),
+  competitionId: uuid("competition_id").references(() => competitions.id),
+  isFeatured: boolean("is_featured").notNull().default(false),
+  sponsorId: uuid("sponsor_id").references(() => sponsors.id),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
 export const matches = pgTable(
   "matches",
   {
@@ -93,9 +111,10 @@ export const matches = pgTable(
     videoUrl: text("video_url"),
     previewBn: text("preview_bn"),
     sponsorId: uuid("sponsor_id").references(() => sponsors.id),
+    roundId: uuid("round_id").references(() => rounds.id, { onDelete: "set null" }),
     resultVersion: integer("result_version").notNull().default(0),
   },
-  (t) => [index("matches_kickoff_idx").on(t.kickoffAt)],
+  (t) => [index("matches_kickoff_idx").on(t.kickoffAt), index("matches_round_idx").on(t.roundId)],
 );
 
 export const predictions = pgTable(
@@ -170,5 +189,6 @@ export type User = typeof users.$inferSelect;
 export type Team = typeof teams.$inferSelect;
 export type Competition = typeof competitions.$inferSelect;
 export type Match = typeof matches.$inferSelect;
+export type Round = typeof rounds.$inferSelect;
 export type Prediction = typeof predictions.$inferSelect;
 export type Sponsor = typeof sponsors.$inferSelect;

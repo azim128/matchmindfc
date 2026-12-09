@@ -12,14 +12,15 @@ function isInApp() {
 }
 
 export function ShareButtons({
-  predictionId,
+  cardBase,
   matchId,
   url,
   text,
   refUserId,
 }: {
-  predictionId: string;
-  matchId: string;
+  /** Image route that accepts ?format=story|square, e.g. /api/card/<id> */
+  cardBase: string;
+  matchId?: string;
   url: string;
   text: string;
   refUserId?: string | null;
@@ -38,7 +39,7 @@ export function ShareButtons({
     const shareUrl = link("native");
     try {
       // Try to include the story image as a file (works on most Android/iOS browsers).
-      const res = await fetch(`/api/card/${predictionId}?format=story`);
+      const res = await fetch(`${cardBase}?format=story`);
       const blob = await res.blob();
       const file = new File([blob], "matchmind-prediction.png", { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
@@ -90,11 +91,11 @@ export function ShareButtons({
         <button className="btn btn-ghost" onClick={copy}>
           <Copy size={18} /> {copied ? bn.share.copied : bn.share.copy}
         </button>
-        <a className="btn btn-ghost" href={`/api/card/${predictionId}?format=story&dl=1`} onClick={() => track({ type: "share", matchId, platform: "story_download" })}>
+        <a className="btn btn-ghost" href={`${cardBase}?format=story&dl=1`} onClick={() => track({ type: "share", matchId, platform: "story_download" })}>
           <Download size={18} /> স্টোরি ছবি
         </a>
       </div>
-      <a className="block text-center text-sm text-muted underline" href={`/api/card/${predictionId}?format=square&dl=1`} onClick={() => track({ type: "share", matchId, platform: "square_download" })}>
+      <a className="block text-center text-sm text-muted underline" href={`${cardBase}?format=square&dl=1`} onClick={() => track({ type: "share", matchId, platform: "square_download" })}>
         {bn.share.downloadSquare} (Instagram/Facebook পোস্ট)
       </a>
     </div>

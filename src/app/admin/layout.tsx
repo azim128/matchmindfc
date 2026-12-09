@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 
 const tabs = [
   ["/admin", "ড্যাশবোর্ড"],
+  ["/admin/rounds", "ব্যাচ"],
   ["/admin/matches", "ম্যাচ"],
   ["/admin/results", "ফলাফল"],
   ["/admin/teams", "দল ও লিগ"],

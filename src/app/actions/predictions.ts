@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
@@ -58,12 +58,42 @@ export async function submitPrediction(input: { matchId: string; home: number; a
   return r;
 }
 
+type Player = typeof users.$inferSelect;
+
+/** Find or create the guest player for a name + Bangladeshi mobile. Same number = same player. */
+async function resolveGuest(nameInput: string, phoneInput: string): Promise<{ player: Player } | { error: string; code: "invalid" | "rate" }> {
+  const name = nameInput.trim();
+  if (name.length < 2 || name.length > 40) return { error: bn.predict.badName, code: "invalid" };
+  const phone = normalizePhone(phoneInput);
+  if (!phone) return { error: bn.predict.badPhone, code: "invalid" };
+
+  let player = await db.query.users.findFirst({ where: eq(users.phone, phone) });
+  if (!player) {
+    // At most 20 new numbers per IP per hour.
+    const ip = await clientIp();
+    if (!(await rateLimit(`guest-new:${ip}`, 20, 3600))) return { error: bn.predict.tooMany, code: "rate" };
+
+    const jar = await cookies();
+    const ref = jar.get("mm_ref")?.value;
+    const refSrc = jar.get("mm_src")?.value;
+    const refBy = ref && /^[0-9a-f-]{36}$/i.test(ref) ? ref : null;
+    const [created] = await db
+      .insert(users)
+      .values({ name, username: await uniqueUsername(name), phone, isGuest: true, refBy, refSrc: refSrc?.slice(0, 20) ?? null })
+      .onConflictDoNothing({ target: users.phone })
+      .returning();
+    player = created ?? (await db.query.users.findFirst({ where: eq(users.phone, phone) }));
+  }
+  if (!player || player.isBanned) return { error: bn.predict.error, code: "invalid" };
+  return { player };
+}
+
 const guestSchema = scoreSchema.extend({
   name: z.string().trim().min(2).max(40),
   phone: z.string().min(10).max(20),
 });
 
-/** Guest flow: name + Bangladeshi mobile. Same number = same player. */
+/** Guest flow for a single match. */
 export async function submitGuestPrediction(input: {
   matchId: string;
   home: number;
@@ -76,41 +106,74 @@ export async function submitGuestPrediction(input: {
     const nameIssue = parsed.error.issues.some((i) => i.path[0] === "name");
     return { ok: false, error: nameIssue ? bn.predict.badName : bn.predict.error, code: "invalid" };
   }
-  const phone = normalizePhone(parsed.data.phone);
-  if (!phone) return { ok: false, error: bn.predict.badPhone, code: "invalid" };
+  const g = await resolveGuest(parsed.data.name, parsed.data.phone);
+  if ("error" in g) return { ok: false, error: g.error, code: g.code };
 
-  let player = await db.query.users.findFirst({ where: eq(users.phone, phone) });
-  if (!player) {
-    // At most 20 new numbers per IP per hour.
-    const ip = await clientIp();
-    if (!(await rateLimit(`guest-new:${ip}`, 20, 3600))) return { ok: false, error: bn.predict.tooMany, code: "rate" };
-
-    const jar = await cookies();
-    const ref = jar.get("mm_ref")?.value;
-    const refSrc = jar.get("mm_src")?.value;
-    const refBy = ref && /^[0-9a-f-]{36}$/i.test(ref) ? ref : null;
-    const [created] = await db
-      .insert(users)
-      .values({
-        name: parsed.data.name,
-        username: await uniqueUsername(parsed.data.name),
-        phone,
-        isGuest: true,
-        refBy,
-        refSrc: refSrc?.slice(0, 20) ?? null,
-      })
-      .onConflictDoNothing({ target: users.phone })
-      .returning();
-    player = created ?? (await db.query.users.findFirst({ where: eq(users.phone, phone) }));
-  }
-  if (!player) return { ok: false, error: bn.predict.error };
-  if (player.isBanned) return { ok: false, error: bn.predict.error, code: "invalid" };
-
-  const r = await insertPrediction(player.id, parsed.data.matchId, parsed.data.home, parsed.data.away);
+  const r = await insertPrediction(g.player.id, parsed.data.matchId, parsed.data.home, parsed.data.away);
   // Remember this phone's player on this device even when the prediction was a duplicate.
-  if (r.ok || r.code === "duplicate") await setGuestCookie(player.id);
+  if (r.ok || r.code === "duplicate") await setGuestCookie(g.player.id);
   if (r.ok) revalidateTag("leaderboard", "max");
   return r;
+}
+
+export type BatchResult =
+  | { ok: true; playerId: string; saved: number; skipped: { matchId: string; code?: string }[] }
+  | { ok: false; error: string; code?: "auth" | "invalid" | "rate" | "nothing" };
+
+const batchSchema = z.object({
+  roundId: z.string().uuid(),
+  picks: z
+    .array(z.object({ matchId: z.string().uuid(), home: z.number().int().min(0).max(20), away: z.number().int().min(0).max(20) }))
+    .min(1)
+    .max(20),
+  name: z.string().optional(),
+  phone: z.string().optional(),
+});
+
+/**
+ * Save every pick in a batch at once. Each match is checked on its own:
+ * a match that already kicked off or was already predicted is skipped, the rest are saved.
+ */
+export async function submitBatch(input: {
+  roundId: string;
+  picks: { matchId: string; home: number; away: number }[];
+  name?: string;
+  phone?: string;
+}): Promise<BatchResult> {
+  const parsed = batchSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: bn.predict.error, code: "invalid" };
+
+  let player: Player | null = await getCurrentUser();
+  if (!player) {
+    if (!parsed.data.name || !parsed.data.phone) return { ok: false, error: "নাম আর নম্বর দাও", code: "auth" };
+    const g = await resolveGuest(parsed.data.name, parsed.data.phone);
+    if ("error" in g) return { ok: false, error: g.error, code: g.code };
+    player = g.player;
+    await setGuestCookie(player.id);
+  }
+  if (player.isBanned) return { ok: false, error: bn.predict.error, code: "invalid" };
+
+  // Only matches that belong to this batch.
+  const inRound = await db
+    .select({ id: matches.id })
+    .from(matches)
+    .where(and(eq(matches.roundId, parsed.data.roundId), inArray(matches.id, parsed.data.picks.map((p) => p.matchId))));
+  const allowed = new Set(inRound.map((m) => m.id));
+
+  let saved = 0;
+  const skipped: { matchId: string; code?: string }[] = [];
+  for (const pick of parsed.data.picks) {
+    if (!allowed.has(pick.matchId)) {
+      skipped.push({ matchId: pick.matchId, code: "invalid" });
+      continue;
+    }
+    const r = await insertPrediction(player.id, pick.matchId, pick.home, pick.away);
+    if (r.ok) saved++;
+    else skipped.push({ matchId: pick.matchId, code: r.code });
+  }
+  if (saved) revalidateTag("leaderboard", "max");
+  if (!saved && skipped.every((s) => s.code === "locked")) return { ok: false, error: bn.predict.locked, code: "nothing" };
+  return { ok: true, playerId: player.id, saved, skipped };
 }
 
 /** Look up your own predictions from another phone. Scores and points only. 5/min per IP. */
