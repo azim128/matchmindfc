@@ -354,3 +354,45 @@ export async function setMessageStatus(id: string, status: "new" | "done"): Prom
   revalidatePath("/admin");
   return { ok: true };
 }
+
+// ---------- Bulk team logos ----------
+
+const norm = (v: string) => v.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/\b(fc|cf|ac|afc|sc|club|de|the)\b/g, "").replace(/[^a-z0-9]/g, "");
+
+// Common nicknames in logo file names.
+const ALIASES: Record<string, string> = {
+  manutd: "manchesterunited", manunited: "manchesterunited", mufc: "manchesterunited", mancity: "manchestercity", mcfc: "manchestercity",
+  spurs: "tottenhamhotspur", bayernmunchen: "bayernmunich", fcbayern: "bayernmunich", atleti: "atleticomadrid", leverkusen: "bayerleverkusen",
+  bvb: "borussiadortmund", psg: "parissaintgermain", barca: "barcelona", juve: "juventus", leipzig: "rbleipzig", rbl: "rbleipzig",
+};
+
+/** Upload several logo files at once; each file name (e.g. "real-madrid.png", "ARS.png") picks its team. */
+export async function bulkTeamLogos(_p: unknown, f: FormData): Promise<R & { matched?: string[]; unmatched?: string[] }> {
+  const g = await guard();
+  if (g) return g;
+  const files = f.getAll("logos").filter((x): x is File => x instanceof File && x.size > 0);
+  if (!files.length) return { ok: false, error: "লোগো ফাইল বাছো" };
+  const all = await db.select({ id: teams.id, nameEn: teams.nameEn, shortName: teams.shortName }).from(teams);
+  const matched: string[] = [], unmatched: string[] = [];
+  for (const file of files) {
+    const raw = norm(file.name.replace(/\.[^.]+$/, "").replace(/_/g, " "));
+    const base = ALIASES[raw] ?? raw;
+    const team =
+      all.find((t) => norm(t.nameEn) === base || norm(t.shortName) === base) ??
+      all.find((t) => base.length >= 4 && (norm(t.nameEn).includes(base) || base.includes(norm(t.nameEn))));
+    if (!team) {
+      unmatched.push(file.name);
+      continue;
+    }
+    try {
+      const url = await uploadImage(file, "teams");
+      await db.update(teams).set({ logoUrl: url }).where(eq(teams.id, team.id));
+      matched.push(`${file.name} → ${team.nameEn}`);
+    } catch (e) {
+      unmatched.push(`${file.name} (${(e as Error).message})`);
+    }
+  }
+  bust();
+  revalidatePath("/admin/teams");
+  return { ok: matched.length > 0, matched, unmatched, message: `${matched.length}টা লোগো বসেছে`, error: matched.length ? null : "কোনো ফাইলের নাম কোনো দলের সাথে মেলেনি" };
+}

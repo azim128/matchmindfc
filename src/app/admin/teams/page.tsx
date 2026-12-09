@@ -6,6 +6,7 @@ import { competitions, teams } from "@/db/schema";
 import { upsertCompetition, upsertTeam } from "@/app/actions/admin";
 import { ActionForm, Field } from "@/components/admin/ActionForm";
 import { ImageInput } from "@/components/admin/ImageInput";
+import { BulkLogoUpload } from "@/components/admin/BulkLogoUpload";
 import { Split } from "@/components/admin/AdminNav";
 import { TeamBadge } from "@/components/TeamBadge";
 import { toBn } from "@/lib/format";
@@ -38,6 +39,7 @@ export default async function AdminTeams({ searchParams }: { searchParams: Promi
               </div>
             </ActionForm>
             {t && <Link href="/admin/teams" className="block text-center text-sm text-muted underline">নতুন দল যোগ করো</Link>}
+            <BulkLogoUpload />
           </>
         }
       >
