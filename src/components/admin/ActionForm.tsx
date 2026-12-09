@@ -34,7 +34,7 @@ export function ActionForm({
     >
       {children}
       {state?.error && <p className="text-sm text-danger">{state.error}</p>}
-      {state?.ok && state.message && <p className="text-sm text-primary">{state.message}</p>}
+      {state?.ok && state.message && <p className="text-sm text-win" role="status">✓ {state.message}</p>}
       <button className="btn btn-primary w-full" disabled={pending}>{pending ? "..." : submit}</button>
     </form>
   );
