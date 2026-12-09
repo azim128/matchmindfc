@@ -14,7 +14,7 @@ export default async function MatchMindPage() {
     <div className="space-y-5">
       <section className="ticket pitch-lines px-5 pb-5 pt-6">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.svg" alt="" width={60} height={60} className="mb-3" />
+        <img src="/logo.png" alt="MatchMind FC" width={120} height={120} className="mb-3 rounded-full" />
         <h1 className="font-display text-[32px] font-extrabold leading-none">MatchMind FC</h1>
         <p className="mt-2 text-muted">
           বাংলায় ফুটবল ম্যাচ অ্যানালাইসিস, ট্যাকটিক্যাল ব্রেকডাউন, ট্রান্সফার নিউজ আর ফুটবলের গল্প। Premier League, La Liga, Champions League, Serie A, Bundesliga সব এক জায়গায়।

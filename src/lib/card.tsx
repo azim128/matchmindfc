@@ -45,8 +45,8 @@ async function textImg(key: string) {
 }
 
 async function logoData() {
-  const svg = await readFile(path.join(process.cwd(), "public", "logo.svg"));
-  return `data:image/svg+xml;base64,${svg.toString("base64")}`;
+  const png = await readFile(path.join(process.cwd(), "public", "logo-256.png"));
+  return `data:image/png;base64,${png.toString("base64")}`;
 }
 
 export type CardTeam = { nameEn: string; shortName: string; color: string; logoUrl: string | null };
@@ -175,7 +175,7 @@ export async function renderCard(data: CardData, format: CardFormat, opts: { hea
         <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", marginTop: 14 * s }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logo} width={52 * s} height={52 * s} alt="" />
+            <img src={logo} width={72 * s} height={72 * s} alt="" />
             <span style={{ display: "flex", fontSize: 30 * s, fontWeight: 700 }}>MatchMind FC</span>
           </div>
           {data.sponsor ? (
@@ -324,7 +324,7 @@ export async function renderRoundCard(data: RoundCardData, format: CardFormat, o
         <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logo} width={50 * s} height={50 * s} alt="" />
+            <img src={logo} width={72 * s} height={72 * s} alt="" />
             <span style={{ display: "flex", fontSize: 28 * s, fontWeight: 700 }}>MatchMind FC</span>
           </div>
           {data.sponsor ? (

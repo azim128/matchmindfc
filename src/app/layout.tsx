@@ -31,7 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Container className="flex h-14 items-center justify-between px-4">
             <Link href="/" className="flex items-center gap-2.5" aria-label="MatchMind Predictor হোম">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.svg" alt="" width={32} height={32} />
+              <img src="/logo-256.png" alt="MatchMind FC" width={36} height={36} className="rounded-full" />
               <span className="font-display text-[19px] font-extrabold leading-none">
                 MatchMind
                 <span className="block text-[11px] font-semibold tracking-wide text-muted">প্রেডিক্টর</span>
