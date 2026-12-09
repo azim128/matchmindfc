@@ -4,7 +4,6 @@ import { ChevronRight, Play } from "lucide-react";
 import { bn, SOCIAL } from "@/lib/bn";
 import { toBn } from "@/lib/format";
 import {
-  getCompetitions,
   getFeaturedVideos,
   getLeaderboard,
   getMatchSponsor,
@@ -64,7 +63,7 @@ function SectionTitle({ children, href, more }: { children: React.ReactNode; hre
 }
 
 async function Matches({ league }: { league?: string }) {
-  const [allMatches, allRounds, user, comps] = await Promise.all([getUpcomingMatches(), getActiveRounds(), getCurrentUser(), getCompetitions()]);
+  const [allMatches, allRounds, user] = await Promise.all([getUpcomingMatches(), getActiveRounds(), getCurrentUser()]);
   const inLeague = (slug?: string | null) => !league || slug === league;
   const rounds = allRounds.filter((r) => !league || r.competition?.slug === league || r.matches.some((m) => m.competition.slug === league));
   const singles = allMatches.filter((m) => !m.roundId && inLeague(m.competition.slug));
@@ -83,29 +82,13 @@ async function Matches({ league }: { league?: string }) {
   const otherSingles = singles.filter((m) => m !== heroMatch);
   const nothing = !heroRound && !heroMatch && !otherRounds.length && !otherSingles.length;
 
-  const chip = (href: string, label: string, on: boolean) => (
-    <Link
-      key={href}
-      href={href}
-      scroll={false}
-      aria-current={on ? "true" : undefined}
-      className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold ${on ? "border-accent bg-accent text-bg" : "border-line bg-surface text-muted"}`}
-    >
-      {label}
-    </Link>
-  );
-
   return (
     <>
       <section>
         <p className="mb-1 text-sm text-muted">{user ? `স্বাগতম, ${user.name}` : "স্কোর মিলিয়ে পয়েন্ট জেতো, একদম ফ্রি"}</p>
-        <h1 className="mb-4 font-display text-[30px] font-extrabold leading-[1.05]">
+        <h1 className="mb-5 font-display text-[30px] font-extrabold leading-[1.05]">
           {heroRound ? "এই সপ্তাহের বড় ব্যাচ" : heroMatch ? "আজকের বড় ম্যাচ" : league ? "লিগের ম্যাচ" : "শিগগিরই নতুন ম্যাচ"}
         </h1>
-        <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4">
-          {chip("/", bn.home.all, !league)}
-          {comps.map((c) => chip(`/?league=${c.slug}`, c.nameBn, league === c.slug))}
-        </div>
         {heroRound && <RoundBlock round={heroRound} user={user} featured />}
         {heroMatch && <MatchCard m={heroMatch} featured player={player} sponsor={sponsors[singles.indexOf(heroMatch)]} prediction={toPred(heroMatch.id)} />}
         {nothing && (
