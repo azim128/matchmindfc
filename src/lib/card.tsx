@@ -369,3 +369,76 @@ export async function renderHomeCard() {
   );
   return new ImageResponse(node, { width, height, fonts: await fonts() });
 }
+
+export type WinnersCardData = {
+  title: string;
+  range: string;
+  complete: boolean;
+  rows: { rank: number; name: string; username: string; points: number; exact: number }[];
+};
+
+const MEDAL = ["#ffd447", "#d9e2e6", "#d9925a"];
+
+/** Top 3 on a podium (2nd, 1st, 3rd), for Facebook and WhatsApp posts. Names stay Latin (Satori can't shape Bangla). */
+export async function renderWinnersCard(data: WinnersCardData, format: CardFormat) {
+  const [cta, logo] = await Promise.all([textImg("predict-cta"), logoData()]);
+  const { width, height } = CARD_SIZES[format];
+  const vertical = format !== "og";
+  const s = format === "story" ? 1.85 : format === "square" ? 1.45 : 1;
+  const order = [1, 0, 2]; // podium order: 2nd, 1st, 3rd
+  const lift = [70, 120, 40].map((v) => v * s); // podium block heights for 1st, 2nd, 3rd
+  const colW = format === "og" ? 320 : format === "square" ? 300 : 290;
+
+  const node = (
+    <div style={{ width, height, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: vertical ? 64 : 36, background: `radial-gradient(circle at 50% 35%, #1b6b47 0%, ${C.bg} 66%)`, fontFamily: "Hind, HindBn", color: C.text }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <span style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: 58 * s, fontWeight: 700, color: C.accent, letterSpacing: 1, lineHeight: 1.05 }}>{data.title}</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 6 * s }}>
+          {data.range ? <span style={{ display: "flex", fontSize: 28 * s, color: C.muted }}>{data.range}</span> : null}
+          {!data.complete && (
+            <span style={{ display: "flex", fontSize: 22 * s, fontWeight: 700, color: C.bg, background: C.text, borderRadius: 999, padding: `${2 * s}px ${14 * s}px` }}>SO FAR</span>
+          )}
+        </div>
+      </div>
+
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "flex-end", gap: vertical ? 14 : 28 }}>
+        {order.map((i) => {
+          const r = data.rows[i];
+          const first = i === 0;
+          const circle = (first ? 120 : 92) * s;
+          const name = r ? safeName(r.name, r.username) : "-";
+          const w = colW * (first ? 1.08 : 1);
+          // Shrink long names to fit the column (roughly 0.55em per character).
+          const nameSize = Math.round(Math.min((first ? 36 : 30) * s, (w * 0.95) / (Math.max(name.length, 1) * 0.55)));
+          return (
+            <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: w }}>
+              <div style={{ display: "flex", width: circle, height: circle, borderRadius: circle, background: MEDAL[i], border: `${5 * s}px solid rgba(255,255,255,.85)`, boxShadow: "0 10px 26px rgba(0,0,0,.4)", alignItems: "center", justifyContent: "center", fontFamily: "Anek, AnekBn", fontSize: circle * 0.52, fontWeight: 700, color: C.bg }}>
+                {toBn(i + 1)}
+              </div>
+              <div style={{ display: "flex", marginTop: 12 * s, fontSize: nameSize, fontWeight: 700, whiteSpace: "nowrap", color: C.text }}>{name}</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 * s }}>
+                <span style={{ display: "flex", fontFamily: "Anek, AnekBn", fontSize: (first ? 44 : 36) * s, fontWeight: 700, color: C.accent, lineHeight: 1 }}>{r ? toBn(r.points) : "০"}</span>
+                <span style={{ display: "flex", fontSize: (first ? 26 : 22) * s, fontWeight: 700, color: C.muted, marginTop: 6 * s }}>pts</span>
+              </div>
+              <div style={{ display: "flex", width: "100%", height: lift[i], marginTop: 14 * s, borderRadius: "16px 16px 0 0", background: first ? "rgba(255,212,71,.92)" : "rgba(238,245,239,.16)", border: first ? "none" : "2px solid #2b6b4f", borderBottom: "none", alignItems: "center", justifyContent: "center", fontFamily: "Anek, AnekBn", fontSize: 34 * s, fontWeight: 700, color: first ? C.bg : C.muted }}>
+                {["1ST", "2ND", "3RD"][i]}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ display: "flex", flexDirection: format === "story" ? "column" : "row", gap: format === "story" ? 22 : 0, width: "100%", justifyContent: "space-between", alignItems: "center", borderTop: "2px solid #1f5a42", paddingTop: 18 * s }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logo} width={68 * s} height={68 * s} alt="" />
+          <span style={{ display: "flex", fontSize: 28 * s, fontWeight: 700 }}>MatchMind FC</span>
+        </div>
+        <Img i={cta} scale={s * 0.7} />
+      </div>
+    </div>
+  );
+  return new ImageResponse(node, { width, height, fonts: await fonts() });
+}

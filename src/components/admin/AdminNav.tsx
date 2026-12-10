@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Inbox, Gift, Handshake, LayoutDashboard, Layers, Mail, Shield, Trophy, Users, Video, ArrowLeft } from "lucide-react";
+import { Award, CalendarDays, Inbox, Gift, Handshake, LayoutDashboard, Layers, Mail, Shield, Trophy, Users, Video, ArrowLeft } from "lucide-react";
 
 const tabs = [
   { href: "/admin", label: "ড্যাশবোর্ড", Icon: LayoutDashboard },
@@ -11,6 +11,7 @@ const tabs = [
   { href: "/admin/teams", label: "দল ও লিগ", Icon: Shield },
   { href: "/admin/sponsors", label: "স্পনসর", Icon: Handshake },
   { href: "/admin/prizes", label: "পুরস্কার", Icon: Gift },
+  { href: "/admin/winners", label: "বিজয়ী শেয়ার", Icon: Award },
   { href: "/admin/videos", label: "ভিডিও", Icon: Video },
   { href: "/admin/messages", label: "বার্তা", Icon: Inbox },
   { href: "/admin/users", label: "ইউজার", Icon: Users },

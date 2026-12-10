@@ -1,9 +1,10 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import { Trophy } from "lucide-react";
+import { Share2, Trophy } from "lucide-react";
 import { bn } from "@/lib/bn";
 import { toBn } from "@/lib/format";
 import { getCurrentPrize, getLeaderboard, type Period } from "@/lib/queries";
+import { weekKey } from "@/lib/format-week";
 
 export const metadata = { title: "লিডারবোর্ড" };
 export const dynamic = "force-dynamic";
@@ -88,6 +89,11 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
       ) : (
         <>
           <Podium rows={rows} />
+          {period === "week" && (
+            <Link href={`/w/${weekKey()}`} className="btn btn-ghost w-full">
+              <Share2 size={17} /> এই সপ্তাহের সেরা ৩ শেয়ার করো
+            </Link>
+          )}
           {rows.length > 3 && (
             <ol className="overflow-hidden rounded-2xl border border-line bg-surface">
               {rows.slice(3).map((r, i) => (
