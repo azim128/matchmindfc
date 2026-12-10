@@ -25,6 +25,7 @@
     "@neon/realtime": "^0.2.3",
     "@neon/realtime-drizzle": "^0.2.0",
     "@neon/realtime-react": "^0.2.0",
+    "@resvg/resvg-js": "^2.6.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.12.2",
     "drizzle-orm": "^0.45.4",

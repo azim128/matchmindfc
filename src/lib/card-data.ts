@@ -1,7 +1,7 @@
 import "server-only";
 import { getMatchSponsor, getSharedPrediction, getSponsorForSlot, getUserById, getUserPredictionsForMatches } from "@/lib/queries";
 import { getRoundBySlug } from "@/lib/rounds";
-import { safeName, type CardData, type RoundCardData } from "@/lib/card";
+import { type CardData, type RoundCardData } from "@/lib/card";
 
 export async function cardDataFor(predictionId: string): Promise<CardData | null> {
   const p = await getSharedPrediction(predictionId);
@@ -13,7 +13,7 @@ export async function cardDataFor(predictionId: string): Promise<CardData | null
     away: p.match.away,
     homeScore: p.homeScore,
     awayScore: p.awayScore,
-    playerName: safeName(p.user.name, p.user.username),
+    playerName: p.user.name,
     competition: p.match.competition.nameEn,
     kickoffAt: p.match.kickoffAt,
     points: finished ? p.points ?? 0 : null,
@@ -60,7 +60,7 @@ export async function roundCardDataFor(slug: string, userId: string): Promise<Ro
   const sponsorName = latinOr(sponsor?.name?.replace(/\s*\(.*\)\s*$/, ""));
   return {
     title: latinOr(round.titleEn, latinOr(round.competition?.nameEn, "MatchMind Predictor"))!,
-    playerName: safeName(user.name, user.username),
+    playerName: user.name,
     rows,
     totalPoints: anyFinished ? rows.reduce((s, r) => s + (r.points ?? 0), 0) : null,
     sponsor: sponsorName ? { name: sponsorName, logoUrl: sponsor?.logoUrl ?? null } : null,

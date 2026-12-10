@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getSharedPrediction(id);
   if (!p) return {};
   const title = `${p.user.name}-এর প্রেডিকশন: ${p.match.home.nameEn} ${toBn(p.homeScore)}-${toBn(p.awayScore)} ${p.match.away.nameEn}`;
-  const image = `/p/${id}/og?v=${p.match.resultVersion}j3`;
+  const image = `/p/${id}/og?v=${p.match.resultVersion}j4`;
   const url = `/p/${id}`; // canonical: shares carry ?ref=…, crawlers should treat them as one page
   return {
     title,
@@ -55,7 +55,7 @@ export default async function SharedPrediction({ params, searchParams }: Props) 
       )}
 
       <article className="ticket overflow-hidden">
-        <img src={`/p/${id}/og?v=${m.resultVersion}j3`} alt={text} width={1200} height={630} className="h-auto w-full rounded-t-[17px]" />
+        <img src={`/p/${id}/og?v=${m.resultVersion}j4`} alt={text} width={1200} height={630} className="h-auto w-full rounded-t-[17px]" />
         <div className="ticket-tear" aria-hidden="true" />
         <div className="ticket-stub px-4 py-4">
           <p className="text-sm text-muted">
