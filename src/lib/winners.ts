@@ -1,7 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { bnDate, toBn, weekStart } from "@/lib/format";
+import { bnDate, dhakaParts, monthStart, toBn, weekStart } from "@/lib/format";
 import { siteUrl } from "@/lib/site";
 import { weekKey } from "@/lib/format-week";
 
@@ -14,7 +14,7 @@ import { weekKey } from "@/lib/format-week";
 export type WinnerRow = { rank: number; userId: string; name: string; username: string; points: number; exact: number; played: number };
 export type Winners = {
   key: string;
-  kind: "week" | "round";
+  kind: "week" | "month" | "all" | "round";
   titleBn: string;
   titleEn: string;
   rangeBn: string;
@@ -43,8 +43,21 @@ export function recentWeeks(n = 6) {
   });
 }
 
+const BN_MONTH = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
+const EN_MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** Share key for a leaderboard tab: this week, this month (Dhaka time) or all time. */
+export function periodKey(period: "week" | "month" | "all") {
+  if (period === "week") return weekKey();
+  if (period === "all") return "all";
+  const p = dhakaParts(monthStart());
+  return `month-${p.year}-${String(p.month).padStart(2, "0")}`;
+}
+
 export async function getWinners(key: string, limit = 10): Promise<Winners | null> {
   let scope;
+  // When the period is still running the board can change, so it is never "final".
+  let ended = true;
   let base: Omit<Winners, "complete" | "matchesTotal" | "matchesDone" | "rows" | "prize">;
   const url = `${siteUrl()}/w/${key}`;
 
@@ -55,6 +68,7 @@ export async function getWinners(key: string, limit = 10): Promise<Winners | nul
     const end = new Date(start.getTime() + 7 * DAY);
     const last = new Date(end.getTime() - DAY);
     scope = sql`m.kickoff_at >= ${start} and m.kickoff_at < ${end}`;
+    ended = Date.now() >= end.getTime();
     base = {
       key,
       kind: "week",
@@ -64,6 +78,18 @@ export async function getWinners(key: string, limit = 10): Promise<Winners | nul
       rangeEn: `${enDay(start)} - ${enDay(last)}`,
       url,
     };
+  } else if (/^month-\d{4}-\d{2}$/.test(key)) {
+    const [y, mo] = key.slice(6).split("-").map(Number);
+    if (mo < 1 || mo > 12) return null;
+    const start = new Date(Date.UTC(y, mo - 1, 1, -6));
+    const end = new Date(Date.UTC(y, mo, 1, -6));
+    scope = sql`m.kickoff_at >= ${start} and m.kickoff_at < ${end}`;
+    ended = Date.now() >= end.getTime();
+    base = { key, kind: "month", titleBn: `${BN_MONTH[mo - 1]} মাসের সেরা`, titleEn: `${EN_MONTH[mo - 1]} Top 3`, rangeBn: `${BN_MONTH[mo - 1]} ${toBn(y)}`, rangeEn: `${EN_MONTH[mo - 1]} ${y}`, url };
+  } else if (key === "all") {
+    scope = sql`true`;
+    ended = false;
+    base = { key, kind: "all", titleBn: "সর্বকালের সেরা", titleEn: "All-Time Top 3", rangeBn: "", rangeEn: "", url };
   } else {
     const r = /^r-([a-z0-9-]{1,60})$/.exec(key);
     if (!r) return null;
@@ -106,7 +132,7 @@ export async function getWinners(key: string, limit = 10): Promise<Winners | nul
   }
 
   const c = counts.rows[0] ?? { total: 0, done: 0 };
-  return { ...base, complete: c.total > 0 && c.done === c.total, matchesTotal: c.total, matchesDone: c.done, rows: rows.rows, prize };
+  return { ...base, complete: ended && c.total > 0 && c.done === c.total, matchesTotal: c.total, matchesDone: c.done, rows: rows.rows, prize };
 }
 
 /** Ready-to-paste Facebook caption. */
@@ -115,7 +141,11 @@ export function winnersCaption(w: Winners, { link = true } = {}) {
   const head =
     w.kind === "week"
       ? `🏆 MatchMind ${w.complete ? "সাপ্তাহিক বিজয়ী" : "সাপ্তাহিক লিডারবোর্ড (এখন পর্যন্ত)"} | ${w.rangeBn}`
-      : `🏆 ${w.titleBn}: ${w.complete ? "বিজয়ী" : "এখন পর্যন্ত সেরা ৩"}`;
+      : w.kind === "month"
+        ? `🏆 MatchMind ${w.rangeBn}-এর ${w.complete ? "সেরা ৩" : "লিডারবোর্ড (এখন পর্যন্ত)"}`
+        : w.kind === "all"
+          ? "🏆 MatchMind সর্বকালের সেরা ৩"
+          : `🏆 ${w.titleBn}: ${w.complete ? "বিজয়ী" : "এখন পর্যন্ত সেরা ৩"}`;
   const lines = w.rows.slice(0, 3).map((r, i) => `${medal[i]} ${r.name} (@${r.username}): ${toBn(r.points)} পয়েন্ট${i === 0 && w.prize && w.complete ? `, পাচ্ছে ${w.prize}` : ""}`);
   if (!link) return [head, ...lines, "অভিনন্দন! 🎉 তুমিও প্রেডিক্ট করো, ফ্রি 👉"].join("\n");
   return [

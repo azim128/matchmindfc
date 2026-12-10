@@ -1,10 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import { Share2, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { bn } from "@/lib/bn";
 import { toBn } from "@/lib/format";
 import { getCurrentPrize, getLeaderboard, type Period } from "@/lib/queries";
-import { weekKey } from "@/lib/format-week";
+import { getWinners, periodKey, winnersCaption } from "@/lib/winners";
+import { ShareButtons } from "@/components/ShareButtons";
 
 export const metadata = { title: "লিডারবোর্ড" };
 export const dynamic = "force-dynamic";
@@ -42,7 +43,11 @@ function Podium({ rows }: { rows: Row[] }) {
 export default async function Leaderboard({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const sp = (await searchParams).p;
   const period: Period = sp === "month" ? "month" : sp === "all" ? "all" : "week";
-  const [rows, prize] = await Promise.all([getLeaderboard(period), getCurrentPrize(period === "month" ? "month" : "week")]);
+  const [rows, prize, top] = await Promise.all([
+    getLeaderboard(period),
+    getCurrentPrize(period === "month" ? "month" : "week"),
+    getWinners(periodKey(period), 3),
+  ]);
   const tabs: [Period, string][] = [["week", bn.leaderboard.week], ["month", bn.leaderboard.month], ["all", bn.leaderboard.all]];
   return (
     <div className="space-y-5">
@@ -89,10 +94,14 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
       ) : (
         <>
           <Podium rows={rows} />
-          {period === "week" && (
-            <Link href={`/w/${weekKey()}`} className="btn btn-ghost w-full">
-              <Share2 size={17} /> এই সপ্তাহের সেরা ৩ শেয়ার করো
-            </Link>
+          {top && top.rows.length > 0 && (
+            <section className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-lg font-bold">লিডারবোর্ড শেয়ার করো</h2>
+                <Link href={`/w/${top.key}`} className="text-sm text-accent">ছবি দেখো</Link>
+              </div>
+              <ShareButtons cardBase={`/w/${top.key}/card`} url={top.url} text={winnersCaption(top, { link: false })} />
+            </section>
           )}
           {rows.length > 3 && (
             <ol className="overflow-hidden rounded-2xl border border-line bg-surface">

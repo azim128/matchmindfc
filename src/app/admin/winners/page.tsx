@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { toBn } from "@/lib/format";
 import { getAllRoundsAdmin } from "@/lib/rounds";
-import { getWinners, recentWeeks, weekKey, winnersCaption } from "@/lib/winners";
+import { getWinners, periodKey, recentWeeks, weekKey, winnersCaption } from "@/lib/winners";
 import { CopyText } from "@/components/admin/CopyText";
 import { waNumber } from "@/lib/admin-users";
 
@@ -27,6 +27,10 @@ export default async function AdminWinners({ searchParams }: { searchParams: Pro
         <select name="key" defaultValue={key} className="input min-w-0 flex-1">
           <optgroup label="সপ্তাহ">
             {weeks.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+          </optgroup>
+          <optgroup label="মাস ও সর্বকাল">
+            <option value={periodKey("month")}>এই মাস</option>
+            <option value="all">সর্বকালের সেরা</option>
           </optgroup>
           {rounds.length > 0 && (
             <optgroup label="ব্যাচ">

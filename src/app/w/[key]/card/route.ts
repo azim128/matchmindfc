@@ -10,7 +10,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ key: str
   if (!w) return new Response("Not found", { status: 404 });
   const q = new URL(req.url).searchParams;
   const format = (["og", "square", "story"].includes(q.get("format") ?? "") ? q.get("format") : "og") as CardFormat;
-  const res = await renderWinnersCard({ title: w.titleEn.toUpperCase(), range: w.rangeEn, complete: w.complete, rows: w.rows }, format);
+  const res = await renderWinnersCard(
+    {
+      title: (w.kind === "week" && !w.complete ? "This Week's Top 3" : w.titleEn).toUpperCase(),
+      range: w.rangeEn,
+      complete: w.complete || w.kind === "all",
+      rows: w.rows,
+    },
+    format,
+  );
   const headers: Record<string, string> = { "cache-control": "public, max-age=300, s-maxage=300, stale-while-revalidate=3600" };
   if (q.get("dl")) headers["content-disposition"] = `attachment; filename="matchmind-winners-${w.key}-${format}.jpg"`;
   return asJpeg(res, headers);

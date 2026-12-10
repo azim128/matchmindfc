@@ -17,7 +17,8 @@ const imgVersion = (w: NonNullable<Awaited<ReturnType<typeof getWinners>>>) =>
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const w = await getWinners((await params).key, 3);
   if (!w) return {};
-  const title = w.kind === "week" ? `MatchMind সাপ্তাহিক বিজয়ী (${w.rangeBn})` : `${w.titleBn}: বিজয়ী`;
+  const title =
+    w.kind === "week" ? `MatchMind সাপ্তাহিক ${w.complete ? "বিজয়ী" : "সেরা ৩"} (${w.rangeBn})` : w.kind === "round" ? `${w.titleBn}: বিজয়ী` : `MatchMind ${w.titleBn}`;
   const description = w.rows.length ? `${w.rows.slice(0, 3).map((r, i) => `${toBn(i + 1)}. ${r.name} ${toBn(r.points)} পয়েন্ট`).join(", ")}। তুমিও প্রেডিক্ট করো, ফ্রি!` : "তুমিও প্রেডিক্ট করো, ফ্রি!";
   const image = `/w/${w.key}/card?v=${imgVersion(w)}`;
   return {
@@ -43,7 +44,7 @@ export default async function WinnersPage({ params }: Props) {
             <Trophy size={22} className="text-accent" /> {w.titleBn}
           </h1>
           {w.rangeBn && <p className="text-sm text-muted">{w.rangeBn}</p>}
-          {!w.complete && (
+          {!w.complete && w.kind !== "all" && (
             <p className="mt-2 text-sm text-muted">
               এখন পর্যন্ত {toBn(w.matchesDone)}/{toBn(w.matchesTotal)}টা ম্যাচের ফল এসেছে, বাকিগুলো শেষ হলে র‍্যাংক বদলাতে পারে।
             </p>
