@@ -432,7 +432,7 @@ export async function renderWinnersCard(data: WinnersCardData, format: CardForma
   const vertical = format !== "og";
   const s = format === "story" ? 1.85 : format === "square" ? 1.45 : 1;
   const order = [1, 0, 2]; // podium order: 2nd, 1st, 3rd
-  const lift = [70, 120, 40].map((v) => v * s); // podium block heights for 1st, 2nd, 3rd
+  const lift = [130, 88, 56].map((v) => v * s); // podium block heights for 1st (tallest), 2nd, 3rd
   const colW = format === "og" ? 320 : format === "square" ? 300 : 290;
   const names = await Promise.all(
     [0, 1, 2].map((i) => {
