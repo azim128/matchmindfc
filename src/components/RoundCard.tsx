@@ -28,7 +28,7 @@ export type RoundMatch = {
 };
 
 export type RoundCardProps = {
-  round: { id: string; slug: string; titleBn: string; subtitleBn: string | null; competitionBn: string | null; prize?: { titleBn: string; sponsorName: string | null } | null };
+  round: { id: string; slug: string; titleBn: string; subtitleBn: string | null; competitionBn: string | null; prize?: { titleBn: string; sponsorName: string | null; leader: { name: string; points: number } | null } | null };
   matches: RoundMatch[];
   player: { id: string; name: string } | null;
   playerCount: number;
@@ -51,6 +51,7 @@ export function RoundCard({ round, matches, player, playerCount, featured = fals
   const predicted = matches.filter((m) => m.prediction).length;
   const totalPoints = matches.reduce((s, m) => s + (m.prediction?.points ?? 0), 0);
   const anyFinished = matches.some((m) => m.prediction && m.status === "finished");
+  const allDone = matches.length > 0 && matches.every((m) => m.status === "finished" || m.status === "postponed");
   // The first open match to lock decides the batch timer.
   const nextLock = matches
     .filter((m) => isOpen(m))
@@ -127,13 +128,37 @@ export function RoundCard({ round, matches, player, playerCount, featured = fals
           <Users size={13} /> {toBn(playerCount)} জন খেলছে
         </p>
         {round.prize && (
-          <p className="mt-2 flex items-start gap-2 rounded-xl bg-accent/15 px-3 py-2 text-sm">
-            <Trophy size={16} className="mt-0.5 shrink-0 text-accent" />
-            <span>
-              এই ব্যাচে প্রথম হলে পাবে <b className="text-accent">{round.prize.titleBn}</b>
-              {round.prize.sponsorName && <span className="text-muted"> · স্পনসর: {round.prize.sponsorName}</span>}
-            </span>
-          </p>
+          <div className="mt-2 rounded-xl bg-accent/15 px-3 py-2 text-sm">
+            <p className="flex items-start gap-2">
+              <Trophy size={16} className="mt-0.5 shrink-0 text-accent" />
+              {allDone && round.prize.leader ? (
+                <span>
+                  বিজয়ী <b>{round.prize.leader.name}</b> ({toBn(round.prize.leader.points)} পয়েন্ট), পাচ্ছে <b className="text-accent">{round.prize.titleBn}</b> 🎉
+                </span>
+              ) : (
+                <span>
+                  এই ব্যাচে সবচেয়ে বেশি পয়েন্ট পেলে পাবে <b className="text-accent">{round.prize.titleBn}</b>
+                  {round.prize.sponsorName && <span className="text-muted"> · স্পনসর: {round.prize.sponsorName}</span>}
+                </span>
+              )}
+            </p>
+            {!allDone && round.prize.leader && (
+              <p className="mt-1 pl-6 text-xs text-muted">
+                এখন এগিয়ে: <b className="text-chalk">{round.prize.leader.name}</b> ({toBn(round.prize.leader.points)} পয়েন্ট)
+              </p>
+            )}
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 pl-6 text-xs">
+              <Link href={`/w/r-${round.slug}`} className="font-semibold text-accent underline underline-offset-4">
+                {allDone ? "সেরা ৩ দেখো" : "র‍্যাংকিং দেখো"}
+              </Link>
+              <details className="text-muted">
+                <summary className="cursor-pointer select-none">কীভাবে জিতবে?</summary>
+                <p className="mt-1 leading-relaxed">
+                  এই ব্যাচের সব ম্যাচ শেষ হলে যার মোট পয়েন্ট সবচেয়ে বেশি, সে পুরস্কার পাবে। পয়েন্ট সমান হলে যার একদম সঠিক স্কোর বেশি, তারপর যে বেশি ম্যাচ খেলেছে, তারপর যে আগে যোগ দিয়েছে। পুরস্কার পাঠাতে তোমার দেওয়া ফোন নম্বরে যোগাযোগ করা হবে, তাই সঠিক নম্বর দিও।
+                </p>
+              </details>
+            </div>
+          </div>
         )}
         {nextLock && <Countdown kickoff={nextLock} big className="mt-3 rounded-xl border border-line bg-bg/40 py-2" />}
       </header>

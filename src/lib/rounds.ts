@@ -15,7 +15,7 @@ export type RoundView = {
   sponsorId: string | null;
   competition: { nameBn: string; nameEn: string; slug: string } | null;
   /** The batch prize, if one is set (Admin → পুরস্কার → ব্যাচ). */
-  prize: { titleBn: string; sponsorName: string | null } | null;
+  prize: { titleBn: string; sponsorName: string | null; leader: { name: string; points: number } | null } | null;
   matches: MatchView[];
 };
 
@@ -48,6 +48,19 @@ async function loadRounds(where?: ReturnType<typeof eq>): Promise<RoundView[]> {
       .leftJoin(sponsors, eq(sponsors.id, prizes.sponsorId))
       .where(inArray(prizes.roundId, ids)),
   ]);
+  // Current leader of each prize batch (same order as the batch leaderboard; admin and banned players left out).
+  const prizeRounds = ps.map((q) => q.roundId).filter((x): x is string => !!x);
+  const leaders = prizeRounds.length
+    ? (
+        await db.execute<{ round_id: string; name: string; points: number }>(sql`
+          select distinct on (m.round_id) m.round_id, u.name, sum(p.points)::int as points
+            from predictions p join matches m on m.id = p.match_id join users u on u.id = p.user_id
+           where m.round_id in ${sql.raw(`(${prizeRounds.map((x) => `'${x.replace(/[^0-9a-f-]/gi, "")}'`).join(",")})`)}
+             and p.points is not null and u.is_banned = false and u.role <> 'admin'
+           group by m.round_id, u.id
+           order by m.round_id, sum(p.points) desc, count(*) filter (where p.points = 5) desc, count(*) desc, u.created_at asc`)
+      ).rows
+    : [];
   return rs.map((r) => ({
     id: r.id,
     slug: r.slug,
@@ -59,7 +72,8 @@ async function loadRounds(where?: ReturnType<typeof eq>): Promise<RoundView[]> {
     competition: r.compNameBn ? { nameBn: r.compNameBn, nameEn: r.compNameEn!, slug: r.compSlug! } : null,
     prize: (() => {
       const x = ps.find((q) => q.roundId === r.id);
-      return x ? { titleBn: x.titleBn, sponsorName: x.sponsorName } : null;
+      const l = leaders.find((q) => q.round_id === r.id);
+      return x ? { titleBn: x.titleBn, sponsorName: x.sponsorName, leader: l && l.points > 0 ? { name: l.name, points: l.points } : null } : null;
     })(),
     matches: ms.filter((m) => m.roundId === r.id),
   }));
