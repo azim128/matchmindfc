@@ -14,7 +14,7 @@ export async function RoundBlock({ round, user, featured = false, linkTitle = tr
     <RoundCard
       featured={featured}
       linkTitle={linkTitle}
-      round={{ id: round.id, slug: round.slug, titleBn: round.titleBn, subtitleBn: round.subtitleBn, competitionBn: round.competition?.nameBn ?? null }}
+      round={{ id: round.id, slug: round.slug, titleBn: round.titleBn, subtitleBn: round.subtitleBn, competitionBn: round.competition?.nameBn ?? null, prize: round.prize }}
       player={user ? { id: user.id, name: user.name } : null}
       playerCount={playerCount}
       matches={round.matches.map((m) => {

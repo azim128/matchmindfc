@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
-import { competitions, matches, predictions, rounds, users } from "@/db/schema";
+import { competitions, matches, predictions, prizes, rounds, sponsors, users } from "@/db/schema";
 import { hydrate, matchSelect, type MatchView } from "@/lib/queries";
 
 export type RoundView = {
@@ -14,6 +14,8 @@ export type RoundView = {
   isFeatured: boolean;
   sponsorId: string | null;
   competition: { nameBn: string; nameEn: string; slug: string } | null;
+  /** The batch prize, if one is set (Admin → পুরস্কার → ব্যাচ). */
+  prize: { titleBn: string; sponsorName: string | null } | null;
   matches: MatchView[];
 };
 
@@ -37,9 +39,15 @@ async function loadRounds(where?: ReturnType<typeof eq>): Promise<RoundView[]> {
     .where(where)
     .orderBy(desc(rounds.isFeatured), asc(rounds.sortOrder), desc(rounds.createdAt));
   if (!rs.length) return [];
-  const ms = await matchSelect()
-    .where(inArray(matches.roundId, rs.map((r) => r.id)))
-    .orderBy(asc(matches.kickoffAt));
+  const ids = rs.map((r) => r.id);
+  const [ms, ps] = await Promise.all([
+    matchSelect().where(inArray(matches.roundId, ids)).orderBy(asc(matches.kickoffAt)),
+    db
+      .select({ roundId: prizes.roundId, titleBn: prizes.titleBn, sponsorName: sponsors.name })
+      .from(prizes)
+      .leftJoin(sponsors, eq(sponsors.id, prizes.sponsorId))
+      .where(inArray(prizes.roundId, ids)),
+  ]);
   return rs.map((r) => ({
     id: r.id,
     slug: r.slug,
@@ -49,6 +57,10 @@ async function loadRounds(where?: ReturnType<typeof eq>): Promise<RoundView[]> {
     isFeatured: r.isFeatured,
     sponsorId: r.sponsorId,
     competition: r.compNameBn ? { nameBn: r.compNameBn, nameEn: r.compNameEn!, slug: r.compSlug! } : null,
+    prize: (() => {
+      const x = ps.find((q) => q.roundId === r.id);
+      return x ? { titleBn: x.titleBn, sponsorName: x.sponsorName } : null;
+    })(),
     matches: ms.filter((m) => m.roundId === r.id),
   }));
 }

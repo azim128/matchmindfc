@@ -49,7 +49,7 @@ export default async function WinnersPage({ params }: Props) {
               এখন পর্যন্ত {toBn(w.matchesDone)}/{toBn(w.matchesTotal)}টা ম্যাচের ফল এসেছে, বাকিগুলো শেষ হলে র‍্যাংক বদলাতে পারে।
             </p>
           )}
-          {w.prize && w.kind === "week" && <p className="mt-2 text-sm">প্রথম পুরস্কার: <b className="text-accent">{w.prize}</b></p>}
+          {w.prize && <p className="mt-2 text-sm">প্রথম পুরস্কার: <b className="text-accent">{w.prize}</b></p>}
         </div>
       </article>
 

@@ -43,6 +43,13 @@
       "when": 1796849821578,
       "tag": "0005_auto_results",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796904586770,
+      "tag": "0006_round_prizes",
+      "breakpoints": true
     }
   ]
 }

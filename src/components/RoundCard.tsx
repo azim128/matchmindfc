@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { Lock, Share2, Users } from "lucide-react";
+import { Lock, Share2, Trophy, Users } from "lucide-react";
 import { submitBatch } from "@/app/actions/predictions";
 import { bn } from "@/lib/bn";
 import { bnKickoff, toBn } from "@/lib/format";
@@ -28,7 +28,7 @@ export type RoundMatch = {
 };
 
 export type RoundCardProps = {
-  round: { id: string; slug: string; titleBn: string; subtitleBn: string | null; competitionBn: string | null };
+  round: { id: string; slug: string; titleBn: string; subtitleBn: string | null; competitionBn: string | null; prize?: { titleBn: string; sponsorName: string | null } | null };
   matches: RoundMatch[];
   player: { id: string; name: string } | null;
   playerCount: number;
@@ -126,6 +126,15 @@ export function RoundCard({ round, matches, player, playerCount, featured = fals
         <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
           <Users size={13} /> {toBn(playerCount)} জন খেলছে
         </p>
+        {round.prize && (
+          <p className="mt-2 flex items-start gap-2 rounded-xl bg-accent/15 px-3 py-2 text-sm">
+            <Trophy size={16} className="mt-0.5 shrink-0 text-accent" />
+            <span>
+              এই ব্যাচে প্রথম হলে পাবে <b className="text-accent">{round.prize.titleBn}</b>
+              {round.prize.sponsorName && <span className="text-muted"> · স্পনসর: {round.prize.sponsorName}</span>}
+            </span>
+          </p>
+        )}
         {nextLock && <Countdown kickoff={nextLock} big className="mt-3 rounded-xl border border-line bg-bg/40 py-2" />}
       </header>
 

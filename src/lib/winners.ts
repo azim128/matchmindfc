@@ -123,12 +123,11 @@ export async function getWinners(key: string, limit = 10): Promise<Winners | nul
 
   let prize: string | null = null;
   if (week) {
-    prize =
-      (
-        await db.execute<{ title_bn: string }>(sql`
-          select title_bn from prizes where period_type = 'week' and period_start <= ${week[1]}::date
-           order by period_start desc limit 1`)
-      ).rows[0]?.title_bn ?? null;
+    prize = (await db.execute<{ title_bn: string }>(sql`select title_bn from prizes where period_type = 'week' and period_start = ${week[1]}::date limit 1`)).rows[0]?.title_bn ?? null;
+  } else if (base.kind === "month") {
+    prize = (await db.execute<{ title_bn: string }>(sql`select title_bn from prizes where period_type = 'month' and period_start = ${`${key.slice(6)}-01`}::date limit 1`)).rows[0]?.title_bn ?? null;
+  } else if (base.kind === "round") {
+    prize = (await db.execute<{ title_bn: string }>(sql`select p.title_bn from prizes p join rounds r on r.id = p.round_id where r.slug = ${key.slice(2)} limit 1`)).rows[0]?.title_bn ?? null;
   }
 
   const c = counts.rows[0] ?? { total: 0, done: 0 };

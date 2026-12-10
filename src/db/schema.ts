@@ -19,7 +19,7 @@ const ts = (name: string) => timestamp(name, { withTimezone: true });
 export const roleEnum = pgEnum("user_role", ["user", "admin"]);
 export const matchStatusEnum = pgEnum("match_status", ["scheduled", "live", "finished", "postponed"]);
 export const slotEnum = pgEnum("sponsor_slot", ["header", "match", "share_card", "prize", "post_predict"]);
-export const periodEnum = pgEnum("period_type", ["week", "month"]);
+export const periodEnum = pgEnum("period_type", ["week", "month", "round"]);
 export const platformEnum = pgEnum("video_platform", ["youtube", "facebook"]);
 export const eventTypeEnum = pgEnum("event_type", ["share", "sponsor_impression", "sponsor_click", "video_click", "visit"]);
 
@@ -153,6 +153,8 @@ export const prizes = pgTable("prizes", {
   id: uuid("id").primaryKey().defaultRandom(),
   periodType: periodEnum("period_type").notNull(),
   periodStart: date("period_start").notNull(),
+  /** Set for batch prizes (period_type = 'round'): the batch whose top player wins. */
+  roundId: uuid("round_id").references(() => rounds.id, { onDelete: "cascade" }),
   titleBn: text("title_bn").notNull(),
   descriptionBn: text("description_bn"),
   imageUrl: text("image_url"),

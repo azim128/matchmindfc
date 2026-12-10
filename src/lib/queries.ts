@@ -310,13 +310,17 @@ export const getFeaturedVideos = unstable_cache(
 );
 
 export async function getCurrentPrize(periodType: "week" | "month" = "week") {
-  const start = periodType === "week" ? weekStart() : monthStart();
-  const day = start.toISOString().slice(0, 10);
+  // Stored as the period's first calendar day: the Friday of the week, the 1st of the month (Dhaka).
+  const day =
+    periodType === "week"
+      ? weekStart().toISOString().slice(0, 10)
+      : new Date(monthStart().getTime() + 6 * 3600_000).toISOString().slice(0, 10);
   const [p] = await db
     .select({ prize: prizes, sponsor: { id: sponsors.id, name: sponsors.name, linkUrl: sponsors.linkUrl, logoUrl: sponsors.logoUrl } })
     .from(prizes)
     .leftJoin(sponsors, eq(sponsors.id, prizes.sponsorId))
-    .where(and(eq(prizes.periodType, periodType), lte(prizes.periodStart, day)))
+    // Only a prize set for exactly this week/month (an old one must not roll over into the next).
+    .where(and(eq(prizes.periodType, periodType), eq(prizes.periodStart, day)))
     .orderBy(desc(prizes.periodStart))
     .limit(1);
   return p ?? null;

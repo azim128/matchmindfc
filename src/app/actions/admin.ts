@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
@@ -281,14 +281,32 @@ export async function deletePlacement(id: string): Promise<R> {
 export async function upsertPrize(_p: unknown, f: FormData): Promise<R> {
   const g = await guard();
   if (g) return g;
-  const titleBn = str(f, "titleBn"), periodStart = str(f, "periodStart"), periodType = str(f, "periodType");
-  if (!titleBn || !periodStart || !periodType) return { ok: false, error: "শিরোনাম, ধরন আর শুরুর তারিখ দাও" };
+  const titleBn = str(f, "titleBn"), periodType = str(f, "periodType") as "week" | "month" | "round" | null;
+  if (!titleBn || !periodType || !["week", "month", "round"].includes(periodType)) return { ok: false, error: "শিরোনাম আর ধরন দাও" };
+  let periodStart = str(f, "periodStart");
+  let roundId: string | null = null;
+  if (periodType === "round") {
+    roundId = str(f, "roundId");
+    if (!roundId) return { ok: false, error: "কোন ব্যাচের পুরস্কার, সেটা বেছে নাও" };
+    const first = await db.execute<{ d: string | null }>(sql`
+      select to_char(min(kickoff_at) at time zone 'Asia/Dhaka', 'YYYY-MM-DD') as d from matches where round_id = ${roundId}`);
+    periodStart = first.rows[0]?.d ?? new Date().toISOString().slice(0, 10);
+  } else {
+    if (!periodStart) return { ok: false, error: "সপ্তাহ বা মাস বেছে নাও" };
+    // Snap to the start of the period: week = Friday (Dhaka week), month = the 1st.
+    const d = new Date(`${periodStart}T00:00:00Z`);
+    if (Number.isNaN(d.getTime())) return { ok: false, error: "তারিখটা ঠিক নেই" };
+    if (periodType === "week") d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 2) % 7));
+    else d.setUTCDate(1);
+    periodStart = d.toISOString().slice(0, 10);
+  }
   try {
     const imageUrl = await imageField(f, "image", "prizes");
     const values = {
       titleBn,
       periodStart,
-      periodType: periodType as "week" | "month",
+      periodType,
+      roundId,
       descriptionBn: str(f, "descriptionBn"),
       sponsorId: str(f, "sponsorId"),
       winnerUserId: str(f, "winnerUserId"),
@@ -300,9 +318,20 @@ export async function upsertPrize(_p: unknown, f: FormData): Promise<R> {
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
+  bust();
   revalidatePath("/admin/prizes");
   revalidatePath("/leaderboard");
   return { ok: true, message: "সেভ হয়েছে" };
+}
+
+export async function deletePrize(id: string): Promise<R> {
+  const g = await guard();
+  if (g) return g;
+  await db.delete(prizes).where(eq(prizes.id, id));
+  bust();
+  revalidatePath("/admin/prizes");
+  revalidatePath("/leaderboard");
+  return { ok: true, message: "মুছে ফেলা হয়েছে" };
 }
 
 // ---------- Videos ----------

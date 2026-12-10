@@ -267,9 +267,9 @@ export function registerTools(server: McpServer) {
     }));
   }, { readOnly: true });
 
-  tool("list_prizes", "Weekly and monthly prizes, newest first, with winner if chosen.", z.object({}), async () => {
+  tool("list_prizes", "Batch, weekly and monthly prizes, newest first, with winner if chosen.", z.object({}), async () => {
     const list = await db.select().from(prizes).orderBy(desc(prizes.periodStart)).limit(30);
-    return Promise.all(list.map(async (p) => ({ id: p.id, title_bn: p.titleBn, period: p.periodType, starts: p.periodStart, description_bn: p.descriptionBn, sponsor_id: p.sponsorId, winner: p.winnerUserId ? (await getUserById(p.winnerUserId))?.name ?? p.winnerUserId : null })));
+    return Promise.all(list.map(async (p) => ({ id: p.id, title_bn: p.titleBn, period: p.periodType, starts: p.periodStart, batch: p.roundId ? (await db.query.rounds.findFirst({ where: eq(rounds.id, p.roundId) }))?.slug ?? null : null, description_bn: p.descriptionBn, sponsor_id: p.sponsorId, winner: p.winnerUserId ? (await getUserById(p.winnerUserId))?.name ?? p.winnerUserId : null })));
   }, { readOnly: true });
 
   tool("list_videos", "Featured channel videos shown in the app.", z.object({}), async () =>
@@ -504,16 +504,18 @@ export function registerTools(server: McpServer) {
 
   tool(
     "upsert_prize",
-    "Create a weekly/monthly prize, or update one by id. Set winner (user id from get_leaderboard) when decided.",
+    "Create a prize for a batch (period 'round' + batch slug), a week or a month, or update one by id. A week/month date snaps to its start (Friday / the 1st). Set winner (user id from get_winners or get_leaderboard) when decided.",
     z.object({
-      id: z.string().uuid().optional(), title_bn: z.string().optional(), period: z.enum(["week", "month"]).optional(), starts: z.string().optional().describe("YYYY-MM-DD"),
+      id: z.string().uuid().optional(), title_bn: z.string().optional(), period: z.enum(["round", "week", "month"]).optional(),
+      batch: z.string().optional().describe("Batch slug, for period 'round'"), starts: z.string().optional().describe("YYYY-MM-DD, any day in the week or month"),
       description_bn: z.string().optional(), sponsor: z.string().optional(), winner_user_id: z.string().uuid().optional(), image_url: z.string().url().optional(),
     }),
     async (a) => {
       const p = a.id ? await db.query.prizes.findFirst({ where: eq(prizes.id, a.id) }) : null;
       if (a.id && !p) throw new Error("No prize with that id");
       const f = form({
-        id: p?.id, titleBn: a.title_bn ?? p?.titleBn, periodType: a.period ?? p?.periodType ?? "week", periodStart: a.starts ?? p?.periodStart,
+        id: p?.id, titleBn: a.title_bn ?? p?.titleBn, periodType: a.period ?? p?.periodType ?? "round", periodStart: a.starts ?? p?.periodStart,
+        roundId: a.batch ? (await db.query.rounds.findFirst({ where: eq(rounds.slug, a.batch) }))?.id ?? "missing" : p?.roundId,
         descriptionBn: a.description_bn ?? p?.descriptionBn, sponsorId: a.sponsor ? (await sponsor(a.sponsor)).id : p?.sponsorId, winnerUserId: a.winner_user_id ?? p?.winnerUserId,
       });
       await attachImage(f, "image", a.image_url);
