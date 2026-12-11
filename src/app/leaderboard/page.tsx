@@ -1,10 +1,10 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import { Trophy } from "lucide-react";
+import { ChevronRight, Trophy } from "lucide-react";
 import { bn } from "@/lib/bn";
 import { toBn } from "@/lib/format";
 import { getCurrentPrize, getLeaderboard, type Period } from "@/lib/queries";
-import { getWinners, periodKey, winnersCaption } from "@/lib/winners";
+import { getPastCompetitions, getWinners, periodKey, winnersCaption } from "@/lib/winners";
 import { ShareButtons } from "@/components/ShareButtons";
 
 export const metadata = { title: "লিডারবোর্ড" };
@@ -40,15 +40,78 @@ function Podium({ rows }: { rows: Row[] }) {
   );
 }
 
+type Tab = Period | "winners";
+const TABS: [Tab, string][] = [["week", bn.leaderboard.week], ["month", bn.leaderboard.month], ["all", bn.leaderboard.all], ["winners", "আগের বিজয়ী"]];
+
+function Tabs({ active }: { active: Tab }) {
+  return (
+    <div className="grid grid-cols-4 gap-1 rounded-2xl border border-line bg-surface p-1">
+      {TABS.map(([k, label]) => (
+        <Link
+          key={k}
+          href={`/leaderboard?p=${k}`}
+          aria-current={active === k ? "page" : undefined}
+          className={`rounded-xl px-1 py-2.5 text-center text-sm font-semibold ${active === k ? "bg-accent text-bg" : "text-muted"}`}
+        >
+          {label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+async function PastWinners() {
+  const list = await getPastCompetitions(6);
+  const medal = ["🥇", "🥈", "🥉"];
+  return (
+    <div className="space-y-5">
+      <h1 className="font-display text-[30px] font-extrabold leading-none">{bn.leaderboard.title}</h1>
+      <Tabs active="winners" />
+      {!list.length ? (
+        <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-muted">এখনো কোনো প্রতিযোগিতা শেষ হয়নি। প্রথম বিজয়ী এখানে দেখাবে।</p>
+      ) : (
+        <ul className="space-y-3">
+          {list.map((w) => (
+            <li key={w.key}>
+              <Link href={`/w/${w.key}`} className="block rounded-2xl border border-line bg-surface p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted">{w.kind === "week" ? "সাপ্তাহিক" : "ব্যাচ"}</span>
+                    <p className="mt-1.5 truncate font-display text-lg font-bold leading-tight">{w.kind === "week" ? w.rangeBn : w.titleBn}</p>
+                  </div>
+                  <span className="flex shrink-0 items-center gap-0.5 text-sm text-accent">বিস্তারিত <ChevronRight size={16} /></span>
+                </div>
+                <div className="mt-3 flex items-center gap-3 rounded-xl bg-[#3b330c]/60 p-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-bg"><Trophy size={20} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{w.rows[0].name}</p>
+                    <p className="text-xs text-muted">{w.prize ? `পেয়েছে ${w.prize}` : "বিজয়ী"}</p>
+                  </div>
+                  <span className="font-display text-xl font-extrabold text-accent">{toBn(w.rows[0].points)}</span>
+                </div>
+                {w.rows.length > 1 && (
+                  <p className="mt-2 truncate text-sm text-muted">
+                    {w.rows.slice(1, 3).map((r, i) => `${medal[i + 1]} ${r.name} ${toBn(r.points)}`).join("   ")}
+                  </p>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default async function Leaderboard({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const sp = (await searchParams).p;
+  if (sp === "winners") return <PastWinners />;
   const period: Period = sp === "month" ? "month" : sp === "all" ? "all" : "week";
   const [rows, prize, top] = await Promise.all([
     getLeaderboard(period),
     getCurrentPrize(period === "month" ? "month" : "week"),
     getWinners(periodKey(period), 3),
   ]);
-  const tabs: [Period, string][] = [["week", bn.leaderboard.week], ["month", bn.leaderboard.month], ["all", bn.leaderboard.all]];
   return (
     <div className="space-y-5">
       <h1 className="font-display text-[30px] font-extrabold leading-none">{bn.leaderboard.title}</h1>
@@ -73,18 +136,7 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
         </section>
       )}
 
-      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-surface p-1">
-        {tabs.map(([k, label]) => (
-          <Link
-            key={k}
-            href={`/leaderboard?p=${k}`}
-            aria-current={period === k ? "page" : undefined}
-            className={`rounded-xl py-2.5 text-center text-sm font-semibold ${period === k ? "bg-accent text-bg" : "text-muted"}`}
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
+      <Tabs active={period} />
 
       {!rows.length ? (
         <div className="rounded-2xl border border-dashed border-line px-4 py-10 text-center">

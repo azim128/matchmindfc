@@ -159,3 +159,31 @@ export function winnersCaption(w: Winners, { link = true } = {}) {
     "#MatchMindFC #FootballPrediction",
   ].join("\n");
 }
+
+export type PastCompetition = Winners & { endedAt: number };
+
+/**
+ * The last `n` finished competitions (batches whose matches are all over, and weeks that have ended),
+ * newest first, each with its final ranking. Competitions nobody scored in are left out.
+ */
+export async function getPastCompetitions(n = 6): Promise<PastCompetition[]> {
+  const rounds = await db.execute<{ slug: string; ended: Date }>(sql`
+    select r.slug, max(m.kickoff_at) as ended
+      from rounds r join matches m on m.round_id = r.id
+     group by r.id
+    having count(*) filter (where m.status not in ('finished', 'postponed')) = 0
+       and count(*) filter (where m.status = 'finished') > 0
+     order by max(m.kickoff_at) desc
+     limit ${n}`);
+  const now = weekStart();
+  const weeks = Array.from({ length: n }, (_, i) => new Date(now.getTime() - (i + 1) * 7 * DAY));
+  const candidates = [
+    ...rounds.rows.map((r) => ({ key: `r-${r.slug}`, endedAt: new Date(r.ended).getTime() })),
+    ...weeks.map((start) => ({ key: weekKey(start), endedAt: start.getTime() + 7 * DAY })),
+  ];
+  const all = await Promise.all(candidates.map(async (c) => {
+    const w = await getWinners(c.key, 3);
+    return w && w.rows.length ? { ...w, endedAt: c.endedAt } : null;
+  }));
+  return all.filter((w): w is PastCompetition => !!w).sort((a, b) => b.endedAt - a.endedAt).slice(0, n);
+}
